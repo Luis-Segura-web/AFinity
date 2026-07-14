@@ -106,6 +106,7 @@ import com.makd.afinity.ui.settings.servers.ControlPanelView
 import com.makd.afinity.ui.settings.servers.ControlPanelViewModel
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.settings.update.UpdateSection
+import com.makd.afinity.ui.xtream.servers.XtreamServerListScreen
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -588,6 +589,40 @@ fun SettingsScreen(
                                             }
                                         },
                                     )
+                                    SettingsDivider()
+                                    SettingsItem(
+                                        icon = painterResource(id = R.drawable.ic_live_tv_nav),
+                                        title = "Xtream Servers",
+                                        subtitle = "Manage Xtream Codes IPTV connections",
+                                        onClick = {
+                                            scope.launch {
+                                                navigator.navigateTo(
+                                                    ListDetailPaneScaffoldRole.Detail,
+                                                    SettingsPaneDestination.XtreamServers,
+                                                )
+                                            }
+                                        },
+                                    )
+                                    SettingsDivider()
+                                    SettingsItem(
+                                        icon = painterResource(id = R.drawable.ic_live_tv_nav),
+                                        title = "Xtream Live TV",
+                                        subtitle = "Browse channels from your Xtream server",
+                                        onClick = {
+                                            navController.navigate(Destination.XTREAM_LIVE_TV_ROUTE)
+                                        },
+                                    )
+                                    SettingsDivider()
+                                    SettingsItem(
+                                        icon = painterResource(id = R.drawable.ic_video_library),
+                                        title = "Xtream Movies & Series",
+                                        subtitle = "Browse VOD content from your Xtream server",
+                                        onClick = {
+                                            navController.navigate(
+                                                Destination.XTREAM_VOD_LIBRARY_ROUTE
+                                            )
+                                        },
+                                    )
                                 }
                             }
 
@@ -797,6 +832,13 @@ fun SettingsScreen(
                                 )
                             },
                             isDualPane = isDualPane,
+                        )
+                    is SettingsPaneDestination.XtreamServers ->
+                        XtreamServerListScreen(
+                            onBackClick = { scope.launch { navigator.navigateBack() } },
+                            onAddServerClick = {
+                                navController.navigate(Destination.XTREAM_LOGIN_ROUTE)
+                            },
                         )
                     is SettingsPaneDestination.Licenses ->
                         LicensesScreen(onBackClick = { scope.launch { navigator.navigateBack() } })

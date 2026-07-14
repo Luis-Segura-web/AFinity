@@ -77,6 +77,7 @@ fun PlayerScreen(
     isLiveChannel: Boolean = false,
     liveStreamUrl: String? = null,
     livePlaybackInfo: LiveTvPlaybackInfo? = null,
+    isXtreamSource: Boolean = false,
     onBackPressed: () -> Unit,
     navController: NavController? = null,
     viewModel: PlayerViewModel = hiltViewModel(),
@@ -113,15 +114,36 @@ fun PlayerScreen(
         if (!uiState.isPlayerReady) return@LaunchedEffect
 
         if (isLiveChannel && liveStreamUrl != null && livePlaybackInfo != null) {
-            Timber.d("Loading live channel: ${item.name}")
-            viewModel.handlePlayerEvent(
-                PlayerEvent.LoadLiveChannel(
-                    channelId = item.id,
-                    channelName = item.name,
-                    streamUrl = liveStreamUrl,
-                    playbackInfo = livePlaybackInfo,
+            if (isXtreamSource) {
+                Timber.d("Loading Xtream channel: ${item.name}")
+                viewModel.handlePlayerEvent(
+                    PlayerEvent.LoadXtreamChannel(
+                        channelId = item.id,
+                        channelName = item.name,
+                        streamUrl = liveStreamUrl,
+                        playbackInfo = livePlaybackInfo,
+                    )
                 )
-            )
+            } else {
+                Timber.d("Loading live channel: ${item.name}")
+                viewModel.handlePlayerEvent(
+                    PlayerEvent.LoadLiveChannel(
+                        channelId = item.id,
+                        channelName = item.name,
+                        streamUrl = liveStreamUrl,
+                        playbackInfo = livePlaybackInfo,
+                    )
+                )
+            }
+        } else if (isXtreamSource) {
+            val source =
+                item.sources.firstOrNull { it.id == mediaSourceId } ?: item.sources.firstOrNull()
+            if (source != null) {
+                Timber.d("Loading Xtream VOD item: ${item.name}")
+                viewModel.handlePlayerEvent(PlayerEvent.LoadXtreamVod(item = item, source = source))
+            } else {
+                Timber.e("No Xtream source found for item: ${item.name}")
+            }
         } else {
             Timber.d("Initializing playlist and playing media: ${item.name}")
             viewModel.initializePlaylistAndPlay(

@@ -17,6 +17,9 @@ sealed interface SettingsPaneDestination : Parcelable {
     data object ServerManagement : SettingsPaneDestination
 
     @Parcelize
+    data object XtreamServers : SettingsPaneDestination
+
+    @Parcelize
     data object Licenses : SettingsPaneDestination
 
     @Parcelize

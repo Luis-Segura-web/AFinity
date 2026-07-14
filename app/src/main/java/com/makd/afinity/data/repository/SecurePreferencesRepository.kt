@@ -162,6 +162,26 @@ interface SecurePreferencesRepository {
     suspend fun saveActiveSession(serverId: String, userId: UUID, serverUrl: String)
 
     suspend fun clearActiveSession()
+
+    suspend fun saveXtreamAuth(serverId: String, address: String, username: String, password: String)
+
+    suspend fun switchXtreamContext(serverId: String): Boolean
+
+    fun clearActiveXtreamCache()
+
+    suspend fun getXtreamAuth(serverId: String): XtreamAuthData?
+
+    suspend fun clearXtreamAuth(serverId: String)
+
+    fun getCachedXtreamAddress(): String?
+
+    fun getCachedXtreamUsername(): String?
+
+    fun getCachedXtreamPassword(): String?
+
+    suspend fun saveActiveXtreamServerId(serverId: String)
+
+    suspend fun getActiveXtreamServerId(): String?
 }
 
 data class AudiobookshelfAuthData(
@@ -171,3 +191,5 @@ data class AudiobookshelfAuthData(
     val username: String,
     val refreshToken: String? = null,
 )
+
+data class XtreamAuthData(val address: String, val username: String, val password: String)

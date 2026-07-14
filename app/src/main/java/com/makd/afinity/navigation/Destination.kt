@@ -73,6 +73,13 @@ enum class Destination(
         const val SERVER_MANAGEMENT_ROUTE = "server_management"
         const val ADD_EDIT_SERVER_ROUTE = "add_edit_server?serverId={serverId}"
 
+        const val XTREAM_LOGIN_ROUTE = "xtream/login"
+        const val XTREAM_LIVE_TV_ROUTE = "xtream/live_tv"
+        const val XTREAM_VOD_LIBRARY_ROUTE = "xtream/vod"
+        const val XTREAM_SERIES_ROUTE = "xtream/series/{seriesId}"
+
+        fun createXtreamSeriesRoute(seriesId: String): String = "xtream/series/$seriesId"
+
         const val LOGIN_ROUTE = "login?serverUrl={serverUrl}"
 
         const val EDIT_METADATA_ROUTE = "admin/edit_metadata/{itemId}"

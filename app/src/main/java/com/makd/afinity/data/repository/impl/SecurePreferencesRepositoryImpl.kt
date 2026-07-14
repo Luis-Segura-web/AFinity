@@ -60,6 +60,8 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         val KEY_ACTIVE_SERVER_ID = stringPreferencesKey("active_server_id")
         val KEY_ACTIVE_USER_ID = stringPreferencesKey("active_user_id")
         val KEY_ACTIVE_SERVER_URL = stringPreferencesKey("active_server_url")
+
+        val KEY_ACTIVE_XTREAM_SERVER_ID = stringPreferencesKey("active_xtream_server_id")
     }
 
     private val aead: Aead by lazy {
@@ -96,6 +98,14 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
     @Volatile private var cachedJellyseerrCookie: String? = null
 
     @Volatile private var cachedJellyseerrUsername: String? = null
+
+    @Volatile private var cachedXtreamAddress: String? = null
+
+    @Volatile private var cachedXtreamUsername: String? = null
+
+    @Volatile private var cachedXtreamPassword: String? = null
+
+    @Volatile private var activeXtreamServerId: String? = null
 
     @Volatile private var cachedAudiobookshelfUrl: String? = null
 
@@ -213,6 +223,10 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
         cachedAudiobookshelfRefreshToken = null
         activeAbsServerId = null
         activeAbsUserId = null
+        cachedXtreamAddress = null
+        cachedXtreamUsername = null
+        cachedXtreamPassword = null
+        activeXtreamServerId = null
         _authenticationState.value = false
         Timber.d("Cleared all secure data")
     }
@@ -721,4 +735,100 @@ constructor(@param:ApplicationContext private val context: Context) : SecurePref
             prefs.remove(KEY_ACTIVE_SERVER_URL)
         }
     }
+
+    private fun getXtreamKey(prefix: String, serverId: String): Preferences.Key<String> {
+        return stringPreferencesKey("${prefix}_$serverId")
+    }
+
+    override suspend fun saveXtreamAuth(
+        serverId: String,
+        address: String,
+        username: String,
+        password: String,
+    ) {
+        context.dataStore.edit { prefs ->
+            prefs[getXtreamKey("xtream_address", serverId)] = encrypt(address)
+            prefs[getXtreamKey("xtream_username", serverId)] = encrypt(username)
+            prefs[getXtreamKey("xtream_password", serverId)] = encrypt(password)
+        }
+
+        cachedXtreamAddress = address
+        cachedXtreamUsername = username
+        cachedXtreamPassword = password
+        activeXtreamServerId = serverId
+
+        Timber.d("Saved Xtream auth for server $serverId")
+    }
+
+    override suspend fun switchXtreamContext(serverId: String): Boolean {
+        return withContext(Dispatchers.IO) {
+            val prefs = context.dataStore.data.first()
+
+            val address = decrypt(prefs[getXtreamKey("xtream_address", serverId)])
+            val username = decrypt(prefs[getXtreamKey("xtream_username", serverId)])
+            val password = decrypt(prefs[getXtreamKey("xtream_password", serverId)])
+
+            cachedXtreamAddress = address
+            cachedXtreamUsername = username
+            cachedXtreamPassword = password
+            activeXtreamServerId = serverId
+
+            Timber.d(
+                "Switched Xtream context. Valid: ${!address.isNullOrBlank() && !username.isNullOrBlank() && !password.isNullOrBlank()}"
+            )
+
+            !address.isNullOrBlank() && !username.isNullOrBlank() && !password.isNullOrBlank()
+        }
+    }
+
+    override fun clearActiveXtreamCache() {
+        cachedXtreamAddress = null
+        cachedXtreamUsername = null
+        cachedXtreamPassword = null
+        activeXtreamServerId = null
+    }
+
+    override suspend fun getXtreamAuth(serverId: String): XtreamAuthData? {
+        return withContext(Dispatchers.IO) {
+            val prefs = context.dataStore.data.first()
+            val address = decrypt(prefs[getXtreamKey("xtream_address", serverId)])
+            val username = decrypt(prefs[getXtreamKey("xtream_username", serverId)])
+            val password = decrypt(prefs[getXtreamKey("xtream_password", serverId)])
+
+            if (address != null && username != null && password != null) {
+                XtreamAuthData(address = address, username = username, password = password)
+            } else {
+                null
+            }
+        }
+    }
+
+    override suspend fun clearXtreamAuth(serverId: String) {
+        context.dataStore.edit { prefs ->
+            prefs.remove(getXtreamKey("xtream_address", serverId))
+            prefs.remove(getXtreamKey("xtream_username", serverId))
+            prefs.remove(getXtreamKey("xtream_password", serverId))
+            if (activeXtreamServerId == serverId) {
+                prefs.remove(KEY_ACTIVE_XTREAM_SERVER_ID)
+            }
+        }
+        if (activeXtreamServerId == serverId) {
+            clearActiveXtreamCache()
+        }
+        Timber.d("Cleared Xtream auth for server $serverId")
+    }
+
+    override fun getCachedXtreamAddress(): String? = cachedXtreamAddress
+
+    override fun getCachedXtreamUsername(): String? = cachedXtreamUsername
+
+    override fun getCachedXtreamPassword(): String? = cachedXtreamPassword
+
+    override suspend fun saveActiveXtreamServerId(serverId: String) {
+        context.dataStore.edit { prefs -> prefs[KEY_ACTIVE_XTREAM_SERVER_ID] = encrypt(serverId) }
+        activeXtreamServerId = serverId
+    }
+
+    override suspend fun getActiveXtreamServerId(): String? =
+        getDecryptedString(KEY_ACTIVE_XTREAM_SERVER_ID)
 }

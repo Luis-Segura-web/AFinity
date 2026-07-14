@@ -19,3 +19,7 @@ import javax.inject.Qualifier
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class DefaultDispatcher
 
 @Qualifier @Retention(AnnotationRetention.BINARY) annotation class AudiobookshelfClient
+
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class XtreamClient
+
+@Qualifier @Retention(AnnotationRetention.BINARY) annotation class XtreamRetrofit

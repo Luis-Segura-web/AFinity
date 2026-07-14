@@ -32,6 +32,7 @@ import com.makd.afinity.R
 import com.makd.afinity.data.models.player.PlayerEvent
 import com.makd.afinity.data.repository.PreferencesRepository
 import com.makd.afinity.ui.theme.AFinityTheme
+import com.makd.afinity.ui.xtream.player.XtreamPlayerScreenWrapper
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
 import java.util.UUID
@@ -125,6 +126,9 @@ class PlayerActivity : AppCompatActivity() {
         val isLiveChannel = intent.getBooleanExtra("isLiveChannel", false)
         val channelName = intent.getStringExtra("channelName")
         val liveStreamUrl = intent.getStringExtra("liveStreamUrl")
+        val isXtreamSource = intent.getBooleanExtra("isXtreamSource", false)
+        val xtreamIsSeriesEpisode = intent.getBooleanExtra("xtreamIsSeriesEpisode", false)
+        val xtreamSeriesId = intent.getStringExtra("xtreamSeriesId")?.let { UUID.fromString(it) }
 
         Timber.d(
             "PlayerActivity: Starting playback for item $itemId, seasonId=$seasonId, shuffle=$shuffle, isLive=$isLiveChannel"
@@ -157,20 +161,33 @@ class PlayerActivity : AppCompatActivity() {
             }
 
             AFinityTheme(themeMode = themeMode, dynamicColor = dynamicColors) {
-                PlayerScreenWrapper(
-                    itemId = itemId,
-                    mediaSourceId = mediaSourceId,
-                    audioStreamIndex = audioStreamIndex,
-                    subtitleStreamIndex = subtitleStreamIndex,
-                    startPositionMs = startPositionMs,
-                    seasonId = seasonId,
-                    shuffle = shuffle,
-                    isLiveChannel = isLiveChannel,
-                    channelName = channelName,
-                    liveStreamUrl = liveStreamUrl,
-                    onBackPressed = { finish() },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (isXtreamSource) {
+                    XtreamPlayerScreenWrapper(
+                        isLiveChannel = isLiveChannel,
+                        channelId = if (isLiveChannel) itemId else null,
+                        channelName = channelName,
+                        movieId = if (!isLiveChannel && !xtreamIsSeriesEpisode) itemId else null,
+                        episodeId = if (xtreamIsSeriesEpisode) itemId else null,
+                        seriesId = xtreamSeriesId,
+                        onBackPressed = { finish() },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    PlayerScreenWrapper(
+                        itemId = itemId,
+                        mediaSourceId = mediaSourceId,
+                        audioStreamIndex = audioStreamIndex,
+                        subtitleStreamIndex = subtitleStreamIndex,
+                        startPositionMs = startPositionMs,
+                        seasonId = seasonId,
+                        shuffle = shuffle,
+                        isLiveChannel = isLiveChannel,
+                        channelName = channelName,
+                        liveStreamUrl = liveStreamUrl,
+                        onBackPressed = { finish() },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }

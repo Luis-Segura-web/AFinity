@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -106,6 +107,11 @@ import com.makd.afinity.ui.settings.appearance.AppearanceOptionsScreen
 import com.makd.afinity.ui.settings.downloads.DownloadSettingsScreen
 import com.makd.afinity.ui.settings.player.PlayerOptionsScreen
 import com.makd.afinity.ui.settings.servers.AddEditServerScreen
+import com.makd.afinity.ui.xtream.livetv.XtreamLiveTvScreen
+import com.makd.afinity.ui.xtream.login.XtreamLoginScreen
+import com.makd.afinity.ui.xtream.player.XtreamPlayerLauncher
+import com.makd.afinity.ui.xtream.series.XtreamSeriesDetailScreen
+import com.makd.afinity.ui.xtream.vod.XtreamVodLibraryScreen
 import com.makd.afinity.ui.settings.servers.ServerManagementScreen
 import com.makd.afinity.ui.settings.update.GlobalUpdateDialog
 import com.makd.afinity.ui.watchlist.WatchlistCategory
@@ -1233,6 +1239,71 @@ fun MainNavigation(
                                         AddEditServerScreen(
                                             onBackClick = dropUnlessResumed { navController.popBackStack() }
                                         )
+                                    }
+
+                                    composable(route = Destination.XTREAM_LOGIN_ROUTE) {
+                                        XtreamLoginScreen(
+                                            onBackClick = dropUnlessResumed { navController.popBackStack() },
+                                            onLoginSuccess = dropUnlessResumed { navController.popBackStack() },
+                                        )
+                                    }
+
+                                    composable(route = Destination.XTREAM_LIVE_TV_ROUTE) {
+                                        val context = LocalContext.current
+                                        XtreamLiveTvScreen(
+                                            onBackClick = dropUnlessResumed { navController.popBackStack() },
+                                            onChannelClick = { channel ->
+                                                XtreamPlayerLauncher.launchLiveChannel(
+                                                    context,
+                                                    channel.id,
+                                                    channel.name,
+                                                )
+                                            },
+                                        )
+                                    }
+
+                                    composable(route = Destination.XTREAM_VOD_LIBRARY_ROUTE) {
+                                        val context = LocalContext.current
+                                        XtreamVodLibraryScreen(
+                                            onBackClick = dropUnlessResumed { navController.popBackStack() },
+                                            onMovieClick = { movie ->
+                                                XtreamPlayerLauncher.launchMovie(context, movie.id)
+                                            },
+                                            onSeriesClick = { series ->
+                                                navController.navigate(
+                                                    Destination.createXtreamSeriesRoute(
+                                                        seriesId = series.id.toString()
+                                                    )
+                                                )
+                                            },
+                                        )
+                                    }
+
+                                    composable(
+                                        route = Destination.XTREAM_SERIES_ROUTE,
+                                        arguments =
+                                            listOf(
+                                                navArgument("seriesId") { type = NavType.StringType }
+                                            ),
+                                    ) { backStackEntry ->
+                                        val context = LocalContext.current
+                                        val seriesId =
+                                            backStackEntry.arguments?.getString("seriesId")
+                                        if (seriesId != null) {
+                                            XtreamSeriesDetailScreen(
+                                                seriesId = java.util.UUID.fromString(seriesId),
+                                                onBackClick = dropUnlessResumed {
+                                                    navController.popBackStack()
+                                                },
+                                                onEpisodeClick = { episode ->
+                                                    XtreamPlayerLauncher.launchEpisode(
+                                                        context,
+                                                        episode.id,
+                                                        java.util.UUID.fromString(seriesId),
+                                                    )
+                                                },
+                                            )
+                                        }
                                     }
 
                                     composable(

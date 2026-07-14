@@ -10,6 +10,7 @@ import com.makd.afinity.data.network.JellyseerrApiService
 import com.makd.afinity.data.network.MdbListApiService
 import com.makd.afinity.data.network.OmdbApiService
 import com.makd.afinity.data.network.TmdbApiService
+import com.makd.afinity.data.network.XtreamApiService
 import com.makd.afinity.data.repository.SecurePreferencesRepository
 import com.makd.afinity.util.NetworkConnectivityMonitor
 import dagger.Module
@@ -764,6 +765,92 @@ object NetworkModule {
         @AudiobookshelfRetrofit retrofit: Retrofit
     ): AudiobookshelfApiService {
         return retrofit.create(AudiobookshelfApiService::class.java)
+    }
+
+    private fun normalizeXtreamUrl(raw: String?): String {
+        if (raw.isNullOrBlank()) {
+            throw IOException("Xtream server address not configured")
+        }
+
+        var base = raw.trim()
+
+        if (!base.startsWith("http://") && !base.startsWith("https://")) {
+            base = "http://$base"
+        }
+
+        if (!base.endsWith("/")) {
+            base += "/"
+        }
+
+        return base
+    }
+
+    @Provides
+    @Singleton
+    @XtreamClient
+    fun provideXtreamOkHttpClient(
+        baseOkHttpClient: OkHttpClient,
+        securePreferencesRepository: SecurePreferencesRepository,
+    ): OkHttpClient {
+        return baseOkHttpClient
+            .newBuilder()
+            .addInterceptor { chain ->
+                val originalRequest = chain.request()
+
+                val savedAddress = securePreferencesRepository.getCachedXtreamAddress()
+                val currentBaseUrl =
+                    try {
+                        if (!savedAddress.isNullOrBlank()) normalizeXtreamUrl(savedAddress)
+                        else null
+                    } catch (e: Exception) {
+                        null
+                    }
+
+                if (currentBaseUrl == null) {
+                    throw IOException("Xtream server not configured. Please log in first.")
+                }
+
+                val rewrittenUrl =
+                    buildAbsUrl(originalRequest, currentBaseUrl)
+                        ?: throw IOException("Failed to build Xtream URL")
+
+                val username = securePreferencesRepository.getCachedXtreamUsername()
+                val password = securePreferencesRepository.getCachedXtreamPassword()
+
+                val newUrl =
+                    rewrittenUrl
+                        .newBuilder()
+                        .apply {
+                            if (!username.isNullOrBlank()) addQueryParameter("username", username)
+                            if (!password.isNullOrBlank()) addQueryParameter("password", password)
+                        }
+                        .build()
+
+                val newRequest = originalRequest.newBuilder().url(newUrl).build()
+
+                chain.proceed(newRequest)
+            }
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @XtreamRetrofit
+    fun provideXtreamRetrofit(@XtreamClient okHttpClient: OkHttpClient): Retrofit {
+        val contentType = "application/json".toMediaType()
+        val baseUrl = "http://placeholder.xtream/"
+
+        return Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttpClient)
+            .addConverterFactory(audiobookshelfJson.asConverterFactory(contentType))
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideXtreamApiService(@XtreamRetrofit retrofit: Retrofit): XtreamApiService {
+        return retrofit.create(XtreamApiService::class.java)
     }
 
     @Provides

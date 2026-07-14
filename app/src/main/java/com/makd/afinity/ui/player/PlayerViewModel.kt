@@ -132,6 +132,7 @@ constructor(
     private var hasStoppedPlayback = false
     private var currentSessionId: String? = null
     private var currentLivePlaybackInfo: LiveTvPlaybackInfo? = null
+    private var isXtreamSession = false
     private val volumeManager: VolumeManager by lazy { VolumeManager(context) }
 
     private val _closePlayerEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -402,6 +403,7 @@ constructor(
         progressReportingJob = viewModelScope.launch {
             while (true) {
                 delay(5000L)
+                if (isXtreamSession) continue
                 currentItem?.let { item ->
                     if (_uiState.value.isPlayingIntro) {
                         return@let
@@ -865,6 +867,21 @@ constructor(
                         event.streamUrl,
                         event.playbackInfo,
                     )
+                }
+
+                is PlayerEvent.LoadXtreamChannel -> {
+                    updateUiState { it.copy(isLoading = true, isLiveChannel = true) }
+                    loadXtreamChannel(
+                        event.channelId,
+                        event.channelName,
+                        event.streamUrl,
+                        event.playbackInfo,
+                    )
+                }
+
+                is PlayerEvent.LoadXtreamVod -> {
+                    updateUiState { it.copy(isLoading = true) }
+                    loadXtreamVod(event.item, event.source)
                 }
 
                 is PlayerEvent.SkipSegment -> {
@@ -1394,6 +1411,7 @@ constructor(
     ) {
         val shouldShowControls = !suppressNextControlShow
         suppressNextControlShow = false
+        isXtreamSession = false
         stopAudiobookshelfIfPlaying()
         try {
             val previousSourceId = _uiState.value.currentMediaSourceId
@@ -1787,6 +1805,7 @@ constructor(
         streamUrl: String,
         playbackInfo: LiveTvPlaybackInfo,
     ) {
+        isXtreamSession = false
         stopAudiobookshelfIfPlaying()
         mpvLiveAutoHideTriggered = false
         currentLivePlaybackInfo = playbackInfo
@@ -1909,6 +1928,212 @@ constructor(
                     isLoading = false,
                     showError = true,
                     errorMessage = context.getString(R.string.error_load_live_channel),
+                )
+            }
+        }
+    }
+
+    /**
+     * Xtream sibling of [loadLiveChannel]: gives the player a raw stream URL exactly the same
+     * way, but never calls [playbackRepository] since Xtream sessions have nothing to report to
+     * a Jellyfin server. [isXtreamSession] additionally suppresses the periodic progress-report
+     * loop and the stop-reporting call in [stopPlayback].
+     */
+    private suspend fun loadXtreamChannel(
+        channelId: UUID,
+        channelName: String,
+        streamUrl: String,
+        playbackInfo: LiveTvPlaybackInfo,
+    ) {
+        isXtreamSession = true
+        stopAudiobookshelfIfPlaying()
+        mpvLiveAutoHideTriggered = false
+        currentLivePlaybackInfo = playbackInfo
+        currentSessionId = playbackInfo.playSessionId
+
+        try {
+            Timber.d("Loading Xtream channel: $channelName ($channelId)")
+            val userAgent = "AFinity/${BuildConfig.VERSION_NAME} (Android; ExoPlayer)"
+
+            if (player is MPVPlayer) {
+                val mpv = player as MPVPlayer
+                mpv.setOption("user-agent", userAgent)
+                mpv.setOption("http-header-fields", "allow-cross-protocol-redirects: true")
+                mpv.setOption("profile", "low-latency")
+                mpv.setOption("cache", "yes")
+                mpv.setOption("cache-secs", "2")
+                mpv.setOption("demuxer-max-bytes", "32M")
+                mpv.setOption("demuxer-max-back-bytes", "16M")
+                mpv.setOption("demuxer-lavf-analyzeduration", "0.5")
+                mpv.setOption("demuxer-lavf-probesize", "32768")
+
+                withContext(Dispatchers.Main) {
+                    val mediaItem =
+                        MediaItem.Builder()
+                            .setMediaId(channelId.toString())
+                            .setUri(streamUrl)
+                            .setMediaMetadata(MediaMetadata.Builder().setTitle(channelName).build())
+                            .build()
+
+                    player.setMediaItem(mediaItem)
+                    player.prepare()
+                    player.play()
+                    showControls()
+                }
+            } else if (player is ExoPlayer) {
+                val dataSourceFactory =
+                    DefaultHttpDataSource.Factory()
+                        .setUserAgent(userAgent)
+                        .setAllowCrossProtocolRedirects(true)
+                        .setKeepPostFor302Redirects(true)
+                        .setConnectTimeoutMs(15000)
+                        .setReadTimeoutMs(15000)
+
+                val mediaItem =
+                    MediaItem.Builder()
+                        .setMediaId(channelId.toString())
+                        .setUri(streamUrl)
+                        .apply {
+                            if (playbackInfo.isHls) {
+                                setMimeType(MimeTypes.APPLICATION_M3U8)
+                            }
+                        }
+                        .setMediaMetadata(MediaMetadata.Builder().setTitle(channelName).build())
+                        .setLiveConfiguration(
+                            MediaItem.LiveConfiguration.Builder()
+                                .setTargetOffsetMs(3000)
+                                .setMaxPlaybackSpeed(1.02f)
+                                .build()
+                        )
+                        .build()
+
+                withContext(Dispatchers.Main) {
+                    if (playbackInfo.isHls) {
+                        val hlsMediaSource =
+                            HlsMediaSource.Factory(dataSourceFactory)
+                                .setAllowChunklessPreparation(true)
+                                .createMediaSource(mediaItem)
+                        (player as ExoPlayer).setMediaSource(hlsMediaSource)
+                    } else {
+                        val progressiveSource =
+                            ProgressiveMediaSource.Factory(dataSourceFactory)
+                                .createMediaSource(mediaItem)
+                        (player as ExoPlayer).setMediaSource(progressiveSource)
+                    }
+                    player.prepare()
+                    player.play()
+                    showControls()
+                }
+            }
+
+            val channelItem =
+                AfinityChannel(
+                    id = channelId,
+                    name = channelName,
+                    images = AfinityImages(),
+                    channelType = ChannelType.TV,
+                    channelNumber = null,
+                    serviceName = null,
+                )
+
+            currentItem = channelItem
+            hasStoppedPlayback = false
+            exoDroppedFrames = 0
+            playbackStateManager.trackPlaybackSession(
+                sessionId = playbackInfo.playSessionId,
+                itemId = channelId,
+                mediaSourceId = playbackInfo.mediaSourceId,
+                liveStreamId = playbackInfo.liveStreamId,
+            )
+            playbackStateManager.trackCurrentItem(channelId)
+
+            updateUiState {
+                it.copy(isLoading = false, isLiveChannel = true, currentItem = channelItem)
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to load Xtream channel")
+            updateUiState {
+                it.copy(
+                    isLoading = false,
+                    showError = true,
+                    errorMessage = context.getString(R.string.error_load_live_channel),
+                )
+            }
+        }
+    }
+
+    /**
+     * Xtream VOD sibling of [loadMedia]: hands the player a raw, already-resolved stream URL
+     * without going through Jellyfin's transcode-negotiation ([playbackRepository]), since Xtream
+     * has no such negotiation step.
+     */
+    private suspend fun loadXtreamVod(item: AfinityItem, source: AfinitySource) {
+        isXtreamSession = true
+        stopAudiobookshelfIfPlaying()
+        try {
+            currentItem = item
+            updateUiState { it.copy(chapters = item.chapters) }
+
+            val userAgent = "AFinity/${BuildConfig.VERSION_NAME} (Android; ExoPlayer)"
+
+            withContext(Dispatchers.Main) {
+                val mediaItem =
+                    MediaItem.Builder()
+                        .setMediaId(item.id.toString())
+                        .setUri(source.path)
+                        .setMediaMetadata(MediaMetadata.Builder().setTitle(item.name).build())
+                        .build()
+
+                if (player is MPVPlayer) {
+                    val mpv = player as MPVPlayer
+                    mpv.setOption("user-agent", userAgent)
+                    player.setMediaItem(mediaItem)
+                    player.prepare()
+                    player.play()
+                } else if (player is ExoPlayer) {
+                    val dataSourceFactory =
+                        DefaultHttpDataSource.Factory()
+                            .setUserAgent(userAgent)
+                            .setAllowCrossProtocolRedirects(true)
+                            .setConnectTimeoutMs(15000)
+                            .setReadTimeoutMs(15000)
+                    val progressiveSource =
+                        ProgressiveMediaSource.Factory(dataSourceFactory)
+                            .createMediaSource(mediaItem)
+                    (player as ExoPlayer).setMediaSource(progressiveSource)
+                    player.prepare()
+                    player.play()
+                }
+                showControls()
+            }
+
+            hasStoppedPlayback = false
+            exoDroppedFrames = 0
+            currentSessionId = UUID.randomUUID().toString()
+            currentLivePlaybackInfo = null
+            playbackStateManager.trackPlaybackSession(
+                sessionId = currentSessionId!!,
+                itemId = item.id,
+                mediaSourceId = source.id,
+            )
+            playbackStateManager.trackCurrentItem(item.id)
+
+            updateUiState {
+                it.copy(
+                    isLoading = false,
+                    isLiveChannel = false,
+                    currentItem = item,
+                    currentMediaSourceId = source.id,
+                    availableSources = item.sources,
+                )
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to load Xtream VOD item")
+            updateUiState {
+                it.copy(
+                    isLoading = false,
+                    showError = true,
+                    errorMessage = context.getString(R.string.error_no_media_sources),
                 )
             }
         }
@@ -2658,7 +2883,7 @@ constructor(
         val item = currentItem
 
         if (item != null) {
-            if (!_uiState.value.isPlayingIntro) {
+            if (!_uiState.value.isPlayingIntro && !isXtreamSession) {
                 playbackStateManager.notifyPlaybackStopped(item.id, finalPosition)
             }
         } else {
@@ -2696,7 +2921,7 @@ constructor(
 
     private fun reportCurrentItemStopped(isEnded: Boolean = false) {
         val item = currentItem ?: return
-        if (_uiState.value.isPlayingIntro) return
+        if (_uiState.value.isPlayingIntro || isXtreamSession) return
 
         val position =
             if (isEnded && player.duration > 0) {

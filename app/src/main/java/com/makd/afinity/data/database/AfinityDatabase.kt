@@ -32,6 +32,7 @@ import com.makd.afinity.data.database.dao.StudioCacheDao
 import com.makd.afinity.data.database.dao.TopPeopleDao
 import com.makd.afinity.data.database.dao.UserDao
 import com.makd.afinity.data.database.dao.UserDataDao
+import com.makd.afinity.data.database.dao.XtreamServerDao
 import com.makd.afinity.data.database.entities.AbsDownloadEntity
 import com.makd.afinity.data.database.entities.AfinityEpisodeDto
 import com.makd.afinity.data.database.entities.AfinityMediaStreamDto
@@ -73,6 +74,7 @@ import com.makd.afinity.data.database.entities.StudioCacheEntity
 import com.makd.afinity.data.database.entities.TopPeopleCacheEntity
 import com.makd.afinity.data.models.server.Server
 import com.makd.afinity.data.models.server.ServerAddress
+import com.makd.afinity.data.models.server.XtreamServer
 import com.makd.afinity.data.models.user.AfinityUserDataDto
 import com.makd.afinity.data.models.user.User
 
@@ -122,8 +124,9 @@ import com.makd.afinity.data.models.user.User
             MusicLyricsEntity::class,
             HomeCacheEntity::class,
             JellyseerrDiscoverFilterEntity::class,
+            XtreamServer::class,
         ],
-    version = 56,
+    version = 57,
     exportSchema = false,
 )
 @TypeConverters(AfinityTypeConverters::class)
@@ -186,4 +189,6 @@ abstract class AfinityDatabase : RoomDatabase() {
     abstract fun musicLyricsDao(): MusicLyricsDao
 
     abstract fun homeCacheDao(): HomeCacheDao
+
+    abstract fun xtreamServerDao(): XtreamServerDao
 }
