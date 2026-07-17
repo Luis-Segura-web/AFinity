@@ -1,0 +1,876 @@
+package com.streamls.helionplay.data.repository.impl
+
+import android.graphics.Color
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.streamls.helionplay.data.models.common.EpisodeLayout
+import com.streamls.helionplay.data.models.common.SortBy
+import com.streamls.helionplay.data.models.player.MpvAudioOutput
+import com.streamls.helionplay.data.models.player.MpvGpuApi
+import com.streamls.helionplay.data.models.player.MpvHdrOutput
+import com.streamls.helionplay.data.models.player.MpvHwDec
+import com.streamls.helionplay.data.models.player.MpvToneMapping
+import com.streamls.helionplay.data.models.player.MpvVideoOutput
+import com.streamls.helionplay.data.models.player.SkipMode
+import com.streamls.helionplay.data.models.player.SubtitleHorizontalAlignment
+import com.streamls.helionplay.data.models.player.SubtitleOutlineStyle
+import com.streamls.helionplay.data.models.player.SubtitlePreferences
+import com.streamls.helionplay.data.models.player.SubtitleVerticalPosition
+import com.streamls.helionplay.data.models.player.VideoZoomMode
+import com.streamls.helionplay.data.repository.PreferencesRepository
+import com.streamls.helionplay.di.AppPreferences
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class PreferencesRepositoryImpl
+@Inject
+constructor(@param:AppPreferences private val dataStore: DataStore<Preferences>) :
+    PreferencesRepository {
+
+    private object Keys {
+        val CURRENT_SERVER_ID = stringPreferencesKey("current_server_id")
+        val CURRENT_USER_ID = stringPreferencesKey("current_user_id")
+        val REMEMBER_LOGIN = booleanPreferencesKey("remember_login")
+
+        val DEFAULT_SORT_BY = stringPreferencesKey("default_sort_by")
+        val SORT_DESCENDING = booleanPreferencesKey("sort_descending")
+        val ITEMS_PER_PAGE = intPreferencesKey("items_per_page")
+
+        val AUTO_PLAY = booleanPreferencesKey("auto_play")
+        val MAX_BITRATE = intPreferencesKey("max_bitrate")
+        val SKIP_INTRO_ENABLED_LEGACY = booleanPreferencesKey("skip_intro_enabled")
+        val SKIP_OUTRO_ENABLED_LEGACY = booleanPreferencesKey("skip_outro_enabled")
+        val SKIP_INTRO_MODE = stringPreferencesKey("skip_intro_mode")
+        val SKIP_OUTRO_MODE = stringPreferencesKey("skip_outro_mode")
+        val USE_EXO_PLAYER = booleanPreferencesKey("use_exo_player")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+
+        val APP_FONT = stringPreferencesKey("app_font")
+        val IMAGE_CACHE_ENABLED = booleanPreferencesKey("image_cache_enabled")
+        val IMAGE_CACHE_SIZE_MB = intPreferencesKey("image_cache_size_mb")
+        val PIP_GESTURE_ENABLED = booleanPreferencesKey("pip_gesture_enabled")
+        val PIP_BACKGROUND_PLAY = booleanPreferencesKey("pip_background_play")
+        val DYNAMIC_COLORS = booleanPreferencesKey("dynamic_colors")
+        val GRID_LAYOUT = booleanPreferencesKey("grid_layout")
+        val COMBINE_LIBRARY_SECTIONS = booleanPreferencesKey("combine_library_sections")
+        val HOME_SORT_BY_DATE_ADDED = booleanPreferencesKey("home_sort_by_date_added")
+        val NAVIGATION_DRAWER_ENABLED = booleanPreferencesKey("navigation_drawer_enabled")
+        val LIBRARIES_IN_DRAWER = booleanPreferencesKey("libraries_in_drawer")
+
+        val DOWNLOAD_WIFI_ONLY = booleanPreferencesKey("download_wifi_only")
+        val DOWNLOAD_QUALITY = stringPreferencesKey("download_quality")
+        val MAX_DOWNLOADS = intPreferencesKey("max_downloads")
+        val DOWNLOAD_STORAGE_VOLUME_ID = stringPreferencesKey("download_storage_volume_id")
+
+        val SYNC_ENABLED = booleanPreferencesKey("sync_enabled")
+        val SYNC_INTERVAL = intPreferencesKey("sync_interval")
+        val LAST_SYNC_TIME = longPreferencesKey("last_sync_time")
+
+        val CRASH_REPORTING = booleanPreferencesKey("crash_reporting")
+        val USAGE_ANALYTICS = booleanPreferencesKey("usage_analytics")
+
+        val OFFLINE_MODE = booleanPreferencesKey("offline_mode")
+
+        val UPDATE_CHECK_FREQUENCY = intPreferencesKey("update_check_frequency")
+        val LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
+        val LAST_CACHE_INVALIDATED = longPreferencesKey("last_cache_invalidated")
+
+        val VIDEO_ZOOM_MODE = intPreferencesKey("video_zoom_mode")
+        val EPISODE_LAYOUT = stringPreferencesKey("episode_layout")
+
+        val SUBTITLE_TEXT_COLOR = intPreferencesKey("subtitle_text_color")
+        val SUBTITLE_TEXT_SIZE = stringPreferencesKey("subtitle_text_size")
+        val SUBTITLE_BOLD = booleanPreferencesKey("subtitle_bold")
+        val SUBTITLE_ITALIC = booleanPreferencesKey("subtitle_italic")
+        val SUBTITLE_OUTLINE_STYLE = stringPreferencesKey("subtitle_outline_style")
+        val SUBTITLE_OUTLINE_COLOR = intPreferencesKey("subtitle_outline_color")
+        val SUBTITLE_OUTLINE_SIZE = stringPreferencesKey("subtitle_outline_size")
+        val SUBTITLE_BACKGROUND_COLOR = intPreferencesKey("subtitle_background_color")
+        val SUBTITLE_WINDOW_COLOR = intPreferencesKey("subtitle_window_color")
+        val SUBTITLE_VERTICAL_POSITION = stringPreferencesKey("subtitle_vertical_position")
+        val SUBTITLE_HORIZONTAL_ALIGNMENT = stringPreferencesKey("subtitle_horizontal_alignment")
+
+        val LOGO_AUTO_HIDE = booleanPreferencesKey("logo_auto_hide")
+
+        val MPV_HW_DEC = stringPreferencesKey("mpv_hw_dec")
+        val MPV_GPU_API = stringPreferencesKey("mpv_gpu_api")
+        val MPV_HDR_OUTPUT = stringPreferencesKey("mpv_hdr_output")
+        val MPV_TONE_MAPPING = stringPreferencesKey("mpv_tone_mapping")
+        val MPV_HDR_PEAK_DETECTION = booleanPreferencesKey("mpv_hdr_peak_detection")
+        val MPV_VIDEO_OUTPUT = stringPreferencesKey("mpv_video_output")
+        val MPV_AUDIO_OUTPUT = stringPreferencesKey("mpv_audio_output")
+
+        val PREFERRED_AUDIO_LANGUAGE = stringPreferencesKey("preferred_audio_language")
+        val PREFERRED_SUBTITLE_LANGUAGE = stringPreferencesKey("preferred_subtitle_language")
+
+        val NOTIFICATION_PERMISSION_DECLINED =
+            booleanPreferencesKey("notification_permission_declined")
+
+        val CAST_HEVC_ENABLED = booleanPreferencesKey("cast_hevc_enabled")
+        val CAST_MAX_BITRATE = intPreferencesKey("cast_max_bitrate")
+        val BUFFER_SIZE_MB = intPreferencesKey("buffer_size_mb")
+
+        val SHOW_RATINGS = booleanPreferencesKey("show_ratings")
+    }
+
+    override suspend fun setCurrentServerId(serverId: String?) {
+        dataStore.edit { preferences ->
+            if (serverId != null) {
+                preferences[Keys.CURRENT_SERVER_ID] = serverId
+            } else {
+                preferences.remove(Keys.CURRENT_SERVER_ID)
+            }
+        }
+    }
+
+    override suspend fun getCurrentServerId(): String? {
+        return dataStore.data.first()[Keys.CURRENT_SERVER_ID]
+    }
+
+    override fun getCurrentServerIdFlow(): Flow<String?> {
+        return dataStore.data.map { preferences -> preferences[Keys.CURRENT_SERVER_ID] }
+    }
+
+    override suspend fun setCurrentUserId(userId: String?) {
+        dataStore.edit { preferences ->
+            if (userId != null) {
+                preferences[Keys.CURRENT_USER_ID] = userId
+            } else {
+                preferences.remove(Keys.CURRENT_USER_ID)
+            }
+        }
+    }
+
+    override suspend fun getCurrentUserId(): String? {
+        return dataStore.data.first()[Keys.CURRENT_USER_ID]
+    }
+
+    override fun getCurrentUserIdFlow(): Flow<String?> {
+        return dataStore.data.map { preferences -> preferences[Keys.CURRENT_USER_ID] }
+    }
+
+    override suspend fun setRememberLogin(remember: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.REMEMBER_LOGIN] = remember }
+    }
+
+    override suspend fun getRememberLogin(): Boolean {
+        return dataStore.data.first()[Keys.REMEMBER_LOGIN] ?: true
+    }
+
+    override suspend fun setStringPreference(key: String, value: String?) {
+        val prefKey = stringPreferencesKey(key)
+        dataStore.edit { preferences ->
+            if (value == null) preferences.remove(prefKey) else preferences[prefKey] = value
+        }
+    }
+
+    override suspend fun getStringPreference(key: String): String? {
+        return dataStore.data.first()[stringPreferencesKey(key)]
+    }
+
+    override suspend fun setDefaultSortBy(sortBy: SortBy) {
+        dataStore.edit { preferences -> preferences[Keys.DEFAULT_SORT_BY] = sortBy.name }
+    }
+
+    override suspend fun getDefaultSortBy(): SortBy {
+        val sortByName = dataStore.data.first()[Keys.DEFAULT_SORT_BY]
+        return if (sortByName != null) {
+            SortBy.fromString(sortByName)
+        } else {
+            SortBy.defaultValue
+        }
+    }
+
+    override suspend fun setSortDescending(descending: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SORT_DESCENDING] = descending }
+    }
+
+    override suspend fun getSortDescending(): Boolean {
+        return dataStore.data.first()[Keys.SORT_DESCENDING] ?: false
+    }
+
+    override suspend fun setItemsPerPage(count: Int) {
+        dataStore.edit { preferences -> preferences[Keys.ITEMS_PER_PAGE] = count }
+    }
+
+    override suspend fun getItemsPerPage(): Int {
+        return dataStore.data.first()[Keys.ITEMS_PER_PAGE] ?: 50
+    }
+
+    override suspend fun setAutoPlay(autoPlay: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.AUTO_PLAY] = autoPlay }
+    }
+
+    override suspend fun getAutoPlay(): Boolean {
+        return dataStore.data.first()[Keys.AUTO_PLAY] ?: true
+    }
+
+    override suspend fun setMaxBitrate(bitrate: Int?) {
+        dataStore.edit { preferences ->
+            if (bitrate != null) {
+                preferences[Keys.MAX_BITRATE] = bitrate
+            } else {
+                preferences.remove(Keys.MAX_BITRATE)
+            }
+        }
+    }
+
+    override suspend fun getMaxBitrate(): Int? {
+        return dataStore.data.first()[Keys.MAX_BITRATE]
+    }
+
+    override suspend fun setCombineLibrarySections(combine: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.COMBINE_LIBRARY_SECTIONS] = combine }
+    }
+
+    override suspend fun getCombineLibrarySections(): Boolean {
+        return dataStore.data.first()[Keys.COMBINE_LIBRARY_SECTIONS] ?: false
+    }
+
+    override fun getCombineLibrarySectionsFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.COMBINE_LIBRARY_SECTIONS] ?: false
+        }
+    }
+
+    override suspend fun setHomeSortByDateAdded(sortByDateAdded: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[Keys.HOME_SORT_BY_DATE_ADDED] = sortByDateAdded
+        }
+    }
+
+    override suspend fun getHomeSortByDateAdded(): Boolean {
+        return dataStore.data.first()[Keys.HOME_SORT_BY_DATE_ADDED] ?: true
+    }
+
+    override fun getHomeSortByDateAddedFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.HOME_SORT_BY_DATE_ADDED] ?: true
+        }
+    }
+
+    override suspend fun setNavigationDrawerEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.NAVIGATION_DRAWER_ENABLED] = enabled }
+    }
+
+    override suspend fun getNavigationDrawerEnabled(): Boolean {
+        return dataStore.data.first()[Keys.NAVIGATION_DRAWER_ENABLED] ?: false
+    }
+
+    override fun getNavigationDrawerEnabledFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.NAVIGATION_DRAWER_ENABLED] ?: false
+        }
+    }
+
+    override suspend fun setLibrariesInDrawer(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.LIBRARIES_IN_DRAWER] = enabled }
+    }
+
+    override suspend fun getLibrariesInDrawer(): Boolean {
+        return dataStore.data.first()[Keys.LIBRARIES_IN_DRAWER] ?: false
+    }
+
+    override fun getLibrariesInDrawerFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences -> preferences[Keys.LIBRARIES_IN_DRAWER] ?: false }
+    }
+
+    override suspend fun setSkipIntroMode(mode: SkipMode) {
+        dataStore.edit { it[Keys.SKIP_INTRO_MODE] = mode.name }
+    }
+
+    override suspend fun getSkipIntroMode(): SkipMode {
+        val prefs = dataStore.data.first()
+        prefs[Keys.SKIP_INTRO_MODE]?.let {
+            return SkipMode.fromString(it)
+        }
+        // Migrate from legacy boolean: true → BUTTON, false → DISABLED
+        return if (prefs[Keys.SKIP_INTRO_ENABLED_LEGACY] == false) SkipMode.DISABLED
+        else SkipMode.BUTTON
+    }
+
+    override suspend fun setSkipOutroMode(mode: SkipMode) {
+        dataStore.edit { it[Keys.SKIP_OUTRO_MODE] = mode.name }
+    }
+
+    override suspend fun getSkipOutroMode(): SkipMode {
+        val prefs = dataStore.data.first()
+        prefs[Keys.SKIP_OUTRO_MODE]?.let {
+            return SkipMode.fromString(it)
+        }
+        return if (prefs[Keys.SKIP_OUTRO_ENABLED_LEGACY] == false) SkipMode.DISABLED
+        else SkipMode.BUTTON
+    }
+
+    override suspend fun setThemeMode(mode: String) {
+        dataStore.edit { preferences -> preferences[Keys.THEME_MODE] = mode }
+    }
+
+    override suspend fun getThemeMode(): String {
+        return dataStore.data.first()[Keys.THEME_MODE] ?: "SYSTEM"
+    }
+
+    override fun getThemeModeFlow(): Flow<String> {
+        return dataStore.data.map { preferences -> preferences[Keys.THEME_MODE] ?: "SYSTEM" }
+    }
+
+    override fun getDynamicColorsFlow(): Flow<Boolean> =
+        dataStore.data.map { it[Keys.DYNAMIC_COLORS] ?: true }
+
+    override fun getAutoPlayFlow(): Flow<Boolean> =
+        dataStore.data.map { it[Keys.AUTO_PLAY] ?: true }
+
+    override fun getSkipIntroModeFlow(): Flow<SkipMode> =
+        dataStore.data.map { prefs ->
+            prefs[Keys.SKIP_INTRO_MODE]?.let { SkipMode.fromString(it) }
+                ?: if (prefs[Keys.SKIP_INTRO_ENABLED_LEGACY] == false) SkipMode.DISABLED
+                else SkipMode.BUTTON
+        }
+
+    override fun getSkipOutroModeFlow(): Flow<SkipMode> =
+        dataStore.data.map { prefs ->
+            prefs[Keys.SKIP_OUTRO_MODE]?.let { SkipMode.fromString(it) }
+                ?: if (prefs[Keys.SKIP_OUTRO_ENABLED_LEGACY] == false) SkipMode.DISABLED
+                else SkipMode.BUTTON
+        }
+
+    override suspend fun setDynamicColors(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.DYNAMIC_COLORS] = enabled }
+    }
+
+    override suspend fun getDynamicColors(): Boolean {
+        return dataStore.data.first()[Keys.DYNAMIC_COLORS] ?: true
+    }
+
+    override suspend fun setGridLayout(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.GRID_LAYOUT] = enabled }
+    }
+
+    override suspend fun getGridLayout(): Boolean {
+        return dataStore.data.first()[Keys.GRID_LAYOUT] ?: true
+    }
+
+    override suspend fun setDownloadOverWifiOnly(wifiOnly: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.DOWNLOAD_WIFI_ONLY] = wifiOnly }
+    }
+
+    override suspend fun getDownloadOverWifiOnly(): Boolean {
+        return dataStore.data.first()[Keys.DOWNLOAD_WIFI_ONLY] ?: true
+    }
+
+    override fun getDownloadWifiOnlyFlow(): Flow<Boolean> =
+        dataStore.data.map { it[Keys.DOWNLOAD_WIFI_ONLY] ?: true }
+
+    override suspend fun setDownloadQuality(quality: String) {
+        dataStore.edit { preferences -> preferences[Keys.DOWNLOAD_QUALITY] = quality }
+    }
+
+    override suspend fun getDownloadQuality(): String {
+        return dataStore.data.first()[Keys.DOWNLOAD_QUALITY] ?: "720p"
+    }
+
+    override suspend fun setMaxDownloads(maxDownloads: Int) {
+        dataStore.edit { preferences -> preferences[Keys.MAX_DOWNLOADS] = maxDownloads }
+    }
+
+    override suspend fun getMaxDownloads(): Int {
+        return dataStore.data.first()[Keys.MAX_DOWNLOADS] ?: 3
+    }
+
+    override fun getMaxDownloadsFlow(): Flow<Int> =
+        dataStore.data.map { it[Keys.MAX_DOWNLOADS] ?: 3 }
+
+    override suspend fun setDownloadStorageVolumeId(volumeId: String) {
+        dataStore.edit { preferences -> preferences[Keys.DOWNLOAD_STORAGE_VOLUME_ID] = volumeId }
+    }
+
+    override suspend fun getDownloadStorageVolumeId(): String {
+        return dataStore.data.first()[Keys.DOWNLOAD_STORAGE_VOLUME_ID] ?: "primary"
+    }
+
+    override fun getDownloadStorageVolumeIdFlow(): Flow<String> =
+        dataStore.data.map { it[Keys.DOWNLOAD_STORAGE_VOLUME_ID] ?: "primary" }
+
+    override suspend fun setSyncEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SYNC_ENABLED] = enabled }
+    }
+
+    override suspend fun getSyncEnabled(): Boolean {
+        return dataStore.data.first()[Keys.SYNC_ENABLED] ?: true
+    }
+
+    override suspend fun setSyncInterval(intervalMinutes: Int) {
+        dataStore.edit { preferences -> preferences[Keys.SYNC_INTERVAL] = intervalMinutes }
+    }
+
+    override suspend fun getSyncInterval(): Int {
+        return dataStore.data.first()[Keys.SYNC_INTERVAL] ?: 30
+    }
+
+    override suspend fun setLastSyncTime(timestamp: Long) {
+        dataStore.edit { preferences -> preferences[Keys.LAST_SYNC_TIME] = timestamp }
+    }
+
+    override suspend fun getLastSyncTime(): Long {
+        return dataStore.data.first()[Keys.LAST_SYNC_TIME] ?: 0L
+    }
+
+    override suspend fun setCrashReporting(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.CRASH_REPORTING] = enabled }
+    }
+
+    override suspend fun getCrashReporting(): Boolean {
+        return dataStore.data.first()[Keys.CRASH_REPORTING] ?: true
+    }
+
+    override suspend fun setUsageAnalytics(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.USAGE_ANALYTICS] = enabled }
+    }
+
+    override suspend fun getUsageAnalytics(): Boolean {
+        return dataStore.data.first()[Keys.USAGE_ANALYTICS] ?: true
+    }
+
+    override suspend fun setOfflineMode(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.OFFLINE_MODE] = enabled }
+    }
+
+    override suspend fun getOfflineMode(): Boolean {
+        return dataStore.data.first()[Keys.OFFLINE_MODE] ?: false
+    }
+
+    override fun getOfflineModeFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences -> preferences[Keys.OFFLINE_MODE] ?: false }
+    }
+
+    override suspend fun setNotificationPermissionDeclined(declined: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[Keys.NOTIFICATION_PERMISSION_DECLINED] = declined
+        }
+    }
+
+    override suspend fun getNotificationPermissionDeclined(): Boolean {
+        return dataStore.data.first()[Keys.NOTIFICATION_PERMISSION_DECLINED] ?: false
+    }
+
+    override suspend fun setCastHevcEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.CAST_HEVC_ENABLED] = enabled }
+    }
+
+    override suspend fun getCastHevcEnabled(): Boolean {
+        return dataStore.data.first()[Keys.CAST_HEVC_ENABLED] ?: false
+    }
+
+    override fun getCastHevcEnabledFlow(): Flow<Boolean> {
+        return dataStore.data.map { it[Keys.CAST_HEVC_ENABLED] ?: false }
+    }
+
+    override suspend fun setCastMaxBitrate(bitrate: Int) {
+        dataStore.edit { preferences -> preferences[Keys.CAST_MAX_BITRATE] = bitrate }
+    }
+
+    override suspend fun getCastMaxBitrate(): Int {
+        return dataStore.data.first()[Keys.CAST_MAX_BITRATE] ?: 16_000_000
+    }
+
+    override fun getCastMaxBitrateFlow(): Flow<Int> {
+        return dataStore.data.map { it[Keys.CAST_MAX_BITRATE] ?: 16_000_000 }
+    }
+
+    override suspend fun setBufferSizeMb(sizeMb: Int) {
+        dataStore.edit { preferences -> preferences[Keys.BUFFER_SIZE_MB] = sizeMb }
+    }
+
+    override suspend fun getBufferSizeMb(): Int {
+        return dataStore.data.first()[Keys.BUFFER_SIZE_MB] ?: 64
+    }
+
+    override fun getBufferSizeMbFlow(): Flow<Int> {
+        return dataStore.data.map { it[Keys.BUFFER_SIZE_MB] ?: 64 }
+    }
+
+    override suspend fun clearAllPreferences() {
+        dataStore.edit { preferences -> preferences.clear() }
+    }
+
+    override suspend fun clearServerPreferences() {
+        dataStore.edit { preferences ->
+            preferences.remove(Keys.CURRENT_SERVER_ID)
+            preferences.remove(Keys.CURRENT_USER_ID)
+            preferences.remove(Keys.REMEMBER_LOGIN)
+        }
+    }
+
+    override suspend fun clearUserPreferences() {
+        dataStore.edit { preferences ->
+            preferences.remove(Keys.CURRENT_USER_ID)
+            preferences.remove(Keys.LAST_SYNC_TIME)
+        }
+    }
+
+    override val useExoPlayer: Flow<Boolean> =
+        dataStore.data
+            .catch { exception ->
+                if (exception is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw exception
+                }
+            }
+            .map { preferences -> preferences[Keys.USE_EXO_PLAYER] ?: false }
+
+    override suspend fun setUseExoPlayer(value: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.USE_EXO_PLAYER] = value }
+    }
+
+    override suspend fun setMpvHwDec(hwDec: MpvHwDec) {
+        dataStore.edit { preferences -> preferences[Keys.MPV_HW_DEC] = hwDec.value }
+    }
+
+    override suspend fun getMpvHwDec(): MpvHwDec {
+        return dataStore.data.first()[Keys.MPV_HW_DEC]?.let { MpvHwDec.fromValue(it) }
+            ?: MpvHwDec.default
+    }
+
+    override fun getMpvHwDecFlow(): Flow<MpvHwDec> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.MPV_HW_DEC]?.let { MpvHwDec.fromValue(it) } ?: MpvHwDec.default
+        }
+    }
+
+    override suspend fun setMpvVideoOutput(videoOutput: MpvVideoOutput) {
+        dataStore.edit { preferences -> preferences[Keys.MPV_VIDEO_OUTPUT] = videoOutput.value }
+    }
+
+    override suspend fun getMpvVideoOutput(): MpvVideoOutput {
+        return dataStore.data.first()[Keys.MPV_VIDEO_OUTPUT]?.let { MpvVideoOutput.fromValue(it) }
+            ?: MpvVideoOutput.default
+    }
+
+    override fun getMpvVideoOutputFlow(): Flow<MpvVideoOutput> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.MPV_VIDEO_OUTPUT]?.let { MpvVideoOutput.fromValue(it) }
+                ?: MpvVideoOutput.default
+        }
+    }
+
+    override suspend fun setMpvAudioOutput(audioOutput: MpvAudioOutput) {
+        dataStore.edit { preferences -> preferences[Keys.MPV_AUDIO_OUTPUT] = audioOutput.value }
+    }
+
+    override suspend fun getMpvAudioOutput(): MpvAudioOutput {
+        return dataStore.data.first()[Keys.MPV_AUDIO_OUTPUT]?.let { MpvAudioOutput.fromValue(it) }
+            ?: MpvAudioOutput.default
+    }
+
+    override fun getMpvAudioOutputFlow(): Flow<MpvAudioOutput> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.MPV_AUDIO_OUTPUT]?.let { MpvAudioOutput.fromValue(it) }
+                ?: MpvAudioOutput.default
+        }
+    }
+
+    override suspend fun setMpvGpuApi(gpuApi: MpvGpuApi) {
+        dataStore.edit { preferences -> preferences[Keys.MPV_GPU_API] = gpuApi.value }
+    }
+
+    override suspend fun getMpvGpuApi(): MpvGpuApi {
+        return dataStore.data.first()[Keys.MPV_GPU_API]?.let { MpvGpuApi.fromValue(it) }
+            ?: MpvGpuApi.default
+    }
+
+    override fun getMpvGpuApiFlow(): Flow<MpvGpuApi> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.MPV_GPU_API]?.let { MpvGpuApi.fromValue(it) } ?: MpvGpuApi.default
+        }
+    }
+
+    override suspend fun setMpvHdrOutput(hdrOutput: MpvHdrOutput) {
+        dataStore.edit { preferences -> preferences[Keys.MPV_HDR_OUTPUT] = hdrOutput.value }
+    }
+
+    override suspend fun getMpvHdrOutput(): MpvHdrOutput {
+        return dataStore.data.first()[Keys.MPV_HDR_OUTPUT]?.let { MpvHdrOutput.fromValue(it) }
+            ?: MpvHdrOutput.default
+    }
+
+    override fun getMpvHdrOutputFlow(): Flow<MpvHdrOutput> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.MPV_HDR_OUTPUT]?.let { MpvHdrOutput.fromValue(it) }
+                ?: MpvHdrOutput.default
+        }
+    }
+
+    override suspend fun setMpvToneMapping(toneMapping: MpvToneMapping) {
+        dataStore.edit { preferences -> preferences[Keys.MPV_TONE_MAPPING] = toneMapping.value }
+    }
+
+    override suspend fun getMpvToneMapping(): MpvToneMapping {
+        return dataStore.data.first()[Keys.MPV_TONE_MAPPING]?.let { MpvToneMapping.fromValue(it) }
+            ?: MpvToneMapping.default
+    }
+
+    override fun getMpvToneMappingFlow(): Flow<MpvToneMapping> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.MPV_TONE_MAPPING]?.let { MpvToneMapping.fromValue(it) }
+                ?: MpvToneMapping.default
+        }
+    }
+
+    override suspend fun setMpvHdrPeakDetection(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.MPV_HDR_PEAK_DETECTION] = enabled }
+    }
+
+    override suspend fun getMpvHdrPeakDetection(): Boolean {
+        return dataStore.data.first()[Keys.MPV_HDR_PEAK_DETECTION] ?: true
+    }
+
+    override fun getMpvHdrPeakDetectionFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.MPV_HDR_PEAK_DETECTION] ?: true
+        }
+    }
+
+    override suspend fun setPreferredAudioLanguage(language: String) {
+        dataStore.edit { preferences -> preferences[Keys.PREFERRED_AUDIO_LANGUAGE] = language }
+    }
+
+    override suspend fun getPreferredAudioLanguage(): String {
+        return dataStore.data.first()[Keys.PREFERRED_AUDIO_LANGUAGE] ?: ""
+    }
+
+    override fun getPreferredAudioLanguageFlow(): Flow<String> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.PREFERRED_AUDIO_LANGUAGE] ?: ""
+        }
+    }
+
+    override suspend fun setPreferredSubtitleLanguage(language: String) {
+        dataStore.edit { preferences -> preferences[Keys.PREFERRED_SUBTITLE_LANGUAGE] = language }
+    }
+
+    override suspend fun getPreferredSubtitleLanguage(): String {
+        return dataStore.data.first()[Keys.PREFERRED_SUBTITLE_LANGUAGE] ?: ""
+    }
+
+    override fun getPreferredSubtitleLanguageFlow(): Flow<String> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.PREFERRED_SUBTITLE_LANGUAGE] ?: ""
+        }
+    }
+
+    override suspend fun setPipGestureEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.PIP_GESTURE_ENABLED] = enabled }
+    }
+
+    override suspend fun getPipGestureEnabled(): Boolean {
+        return dataStore.data.first()[Keys.PIP_GESTURE_ENABLED] ?: false
+    }
+
+    override fun getPipGestureEnabledFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences -> preferences[Keys.PIP_GESTURE_ENABLED] ?: false }
+    }
+
+    override suspend fun setPipBackgroundPlay(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.PIP_BACKGROUND_PLAY] = enabled }
+    }
+
+    override suspend fun getPipBackgroundPlay(): Boolean {
+        return dataStore.data.first()[Keys.PIP_BACKGROUND_PLAY] ?: true
+    }
+
+    override fun getPipBackgroundPlayFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences -> preferences[Keys.PIP_BACKGROUND_PLAY] ?: true }
+    }
+
+    override suspend fun setUpdateCheckFrequency(hours: Int) {
+        dataStore.edit { preferences -> preferences[Keys.UPDATE_CHECK_FREQUENCY] = hours }
+    }
+
+    override suspend fun getUpdateCheckFrequency(): Int {
+        return dataStore.data.first()[Keys.UPDATE_CHECK_FREQUENCY] ?: -1
+    }
+
+    override fun getUpdateCheckFrequencyFlow(): Flow<Int> {
+        return dataStore.data.map { preferences -> preferences[Keys.UPDATE_CHECK_FREQUENCY] ?: -1 }
+    }
+
+    override suspend fun setLastUpdateCheck(timestamp: Long) {
+        dataStore.edit { preferences -> preferences[Keys.LAST_UPDATE_CHECK] = timestamp }
+    }
+
+    override suspend fun getLastUpdateCheck(): Long {
+        return dataStore.data.first()[Keys.LAST_UPDATE_CHECK] ?: 0L
+    }
+
+    override suspend fun setLastCacheInvalidatedAt(timestamp: Long) {
+        dataStore.edit { preferences -> preferences[Keys.LAST_CACHE_INVALIDATED] = timestamp }
+    }
+
+    override suspend fun getLastCacheInvalidatedAt(): Long {
+        return dataStore.data.first()[Keys.LAST_CACHE_INVALIDATED] ?: 0L
+    }
+
+    override suspend fun setSubtitlePreferences(preferences: SubtitlePreferences) {
+        dataStore.edit { prefs ->
+            prefs[Keys.SUBTITLE_TEXT_COLOR] = preferences.textColor
+            prefs[Keys.SUBTITLE_TEXT_SIZE] = preferences.textSize.toString()
+            prefs[Keys.SUBTITLE_BOLD] = preferences.bold
+            prefs[Keys.SUBTITLE_ITALIC] = preferences.italic
+            prefs[Keys.SUBTITLE_OUTLINE_STYLE] = preferences.outlineStyle.name
+            prefs[Keys.SUBTITLE_OUTLINE_COLOR] = preferences.outlineColor
+            prefs[Keys.SUBTITLE_OUTLINE_SIZE] = preferences.outlineSize.toString()
+            prefs[Keys.SUBTITLE_BACKGROUND_COLOR] = preferences.backgroundColor
+            prefs[Keys.SUBTITLE_WINDOW_COLOR] = preferences.windowColor
+            prefs[Keys.SUBTITLE_VERTICAL_POSITION] = preferences.verticalPosition.name
+            prefs[Keys.SUBTITLE_HORIZONTAL_ALIGNMENT] = preferences.horizontalAlignment.name
+        }
+    }
+
+    override suspend fun getSubtitlePreferences(): SubtitlePreferences {
+        val prefs = dataStore.data.first()
+        return SubtitlePreferences(
+            textColor = prefs[Keys.SUBTITLE_TEXT_COLOR] ?: Color.WHITE,
+            textSize = prefs[Keys.SUBTITLE_TEXT_SIZE]?.toFloatOrNull() ?: 1.0f,
+            bold = prefs[Keys.SUBTITLE_BOLD] ?: false,
+            italic = prefs[Keys.SUBTITLE_ITALIC] ?: false,
+            outlineStyle =
+                prefs[Keys.SUBTITLE_OUTLINE_STYLE]?.let { SubtitleOutlineStyle.fromString(it) }
+                    ?: SubtitleOutlineStyle.NONE,
+            outlineColor = prefs[Keys.SUBTITLE_OUTLINE_COLOR] ?: Color.BLACK,
+            outlineSize = prefs[Keys.SUBTITLE_OUTLINE_SIZE]?.toFloatOrNull() ?: 0f,
+            backgroundColor = prefs[Keys.SUBTITLE_BACKGROUND_COLOR] ?: Color.TRANSPARENT,
+            windowColor = prefs[Keys.SUBTITLE_WINDOW_COLOR] ?: Color.TRANSPARENT,
+            verticalPosition =
+                prefs[Keys.SUBTITLE_VERTICAL_POSITION]?.let {
+                    SubtitleVerticalPosition.fromString(it)
+                } ?: SubtitleVerticalPosition.BOTTOM,
+            horizontalAlignment =
+                prefs[Keys.SUBTITLE_HORIZONTAL_ALIGNMENT]?.let {
+                    SubtitleHorizontalAlignment.fromString(it)
+                } ?: SubtitleHorizontalAlignment.CENTER,
+        )
+    }
+
+    override fun getSubtitlePreferencesFlow(): Flow<SubtitlePreferences> {
+        return dataStore.data.map { prefs ->
+            SubtitlePreferences(
+                textColor = prefs[Keys.SUBTITLE_TEXT_COLOR] ?: Color.WHITE,
+                textSize = prefs[Keys.SUBTITLE_TEXT_SIZE]?.toFloatOrNull() ?: 1.0f,
+                bold = prefs[Keys.SUBTITLE_BOLD] ?: false,
+                italic = prefs[Keys.SUBTITLE_ITALIC] ?: false,
+                outlineStyle =
+                    prefs[Keys.SUBTITLE_OUTLINE_STYLE]?.let { SubtitleOutlineStyle.fromString(it) }
+                        ?: SubtitleOutlineStyle.NONE,
+                outlineColor = prefs[Keys.SUBTITLE_OUTLINE_COLOR] ?: Color.BLACK,
+                outlineSize = prefs[Keys.SUBTITLE_OUTLINE_SIZE]?.toFloatOrNull() ?: 0f,
+                backgroundColor = prefs[Keys.SUBTITLE_BACKGROUND_COLOR] ?: Color.TRANSPARENT,
+                windowColor = prefs[Keys.SUBTITLE_WINDOW_COLOR] ?: Color.TRANSPARENT,
+                verticalPosition =
+                    prefs[Keys.SUBTITLE_VERTICAL_POSITION]?.let {
+                        SubtitleVerticalPosition.fromString(it)
+                    } ?: SubtitleVerticalPosition.BOTTOM,
+                horizontalAlignment =
+                    prefs[Keys.SUBTITLE_HORIZONTAL_ALIGNMENT]?.let {
+                        SubtitleHorizontalAlignment.fromString(it)
+                    } ?: SubtitleHorizontalAlignment.CENTER,
+            )
+        }
+    }
+
+    override suspend fun setLogoAutoHide(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.LOGO_AUTO_HIDE] = enabled }
+    }
+
+    override suspend fun getLogoAutoHide(): Boolean {
+        return dataStore.data.first()[Keys.LOGO_AUTO_HIDE] ?: true
+    }
+
+    override fun getLogoAutoHideFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences -> preferences[Keys.LOGO_AUTO_HIDE] ?: true }
+    }
+
+    override suspend fun setDefaultVideoZoomMode(mode: VideoZoomMode) {
+        dataStore.edit { preferences -> preferences[Keys.VIDEO_ZOOM_MODE] = mode.value }
+    }
+
+    override suspend fun getDefaultVideoZoomMode(): VideoZoomMode {
+        return dataStore.data.first()[Keys.VIDEO_ZOOM_MODE]?.let { VideoZoomMode.fromInt(it) }
+            ?: VideoZoomMode.FIT
+    }
+
+    override fun getDefaultVideoZoomModeFlow(): Flow<VideoZoomMode> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.VIDEO_ZOOM_MODE]?.let { VideoZoomMode.fromInt(it) }
+                ?: VideoZoomMode.FIT
+        }
+    }
+
+    override suspend fun setEpisodeLayout(layout: EpisodeLayout) {
+        dataStore.edit { preferences -> preferences[Keys.EPISODE_LAYOUT] = layout.value }
+    }
+
+    override suspend fun getEpisodeLayout(): EpisodeLayout {
+        return dataStore.data.first()[Keys.EPISODE_LAYOUT]?.let { EpisodeLayout.fromValue(it) }
+            ?: EpisodeLayout.HORIZONTAL
+    }
+
+    override fun getEpisodeLayoutFlow(): Flow<EpisodeLayout> {
+        return dataStore.data.map { preferences ->
+            preferences[Keys.EPISODE_LAYOUT]?.let { EpisodeLayout.fromValue(it) }
+                ?: EpisodeLayout.HORIZONTAL
+        }
+    }
+
+    override suspend fun setShowRatings(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.SHOW_RATINGS] = enabled }
+    }
+
+    override suspend fun getShowRatings(): Boolean {
+        return dataStore.data.first()[Keys.SHOW_RATINGS] ?: true
+    }
+
+    override fun getShowRatingsFlow(): Flow<Boolean> {
+        return dataStore.data.map { preferences -> preferences[Keys.SHOW_RATINGS] ?: true }
+    }
+
+    override suspend fun setImageCacheEnabled(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.IMAGE_CACHE_ENABLED] = enabled }
+    }
+
+    override suspend fun getImageCacheEnabled(): Boolean {
+        return dataStore.data.first()[Keys.IMAGE_CACHE_ENABLED] ?: true
+    }
+
+    override suspend fun setImageCacheSizeMb(sizeMb: Int) {
+        dataStore.edit { preferences -> preferences[Keys.IMAGE_CACHE_SIZE_MB] = sizeMb }
+    }
+
+    override suspend fun getImageCacheSizeMb(): Int {
+        return dataStore.data.first()[Keys.IMAGE_CACHE_SIZE_MB] ?: 512
+    }
+
+    override suspend fun setAppFont(font: String) {
+        dataStore.edit { preferences -> preferences[Keys.APP_FONT] = font }
+    }
+
+    override suspend fun getAppFont(): String {
+        return dataStore.data.first()[Keys.APP_FONT] ?: "DEFAULT"
+    }
+
+    override fun getAppFontFlow(): Flow<String> {
+        return dataStore.data.map { preferences -> preferences[Keys.APP_FONT] ?: "DEFAULT" }
+    }
+}

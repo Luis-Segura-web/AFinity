@@ -1,0 +1,122 @@
+package com.streamls.helionplay.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.work.WorkManager
+import com.streamls.helionplay.data.repository.DatabaseRepository
+import com.streamls.helionplay.data.repository.JellyfinRepository
+import com.streamls.helionplay.data.repository.PreferencesRepository
+import com.streamls.helionplay.data.repository.auth.AuthRepository
+import com.streamls.helionplay.data.repository.auth.JellyfinAuthRepository
+import com.streamls.helionplay.data.repository.download.DownloadRepository
+import com.streamls.helionplay.data.repository.download.JellyfinDownloadRepository
+import com.streamls.helionplay.data.repository.impl.DatabaseRepositoryImpl
+import com.streamls.helionplay.data.repository.impl.JellyfinRepositoryImpl
+import com.streamls.helionplay.data.repository.impl.PreferencesRepositoryImpl
+import com.streamls.helionplay.data.repository.media.JellyfinMediaRepository
+import com.streamls.helionplay.data.repository.media.MediaRepository
+import com.streamls.helionplay.data.repository.music.JellyfinMusicRepository
+import com.streamls.helionplay.data.repository.music.MusicRepository
+import com.streamls.helionplay.data.repository.playback.JellyfinPlaybackRepository
+import com.streamls.helionplay.data.repository.playback.PlaybackRepository
+import com.streamls.helionplay.data.repository.server.JellyfinServerRepository
+import com.streamls.helionplay.data.repository.server.ServerRepository
+import com.streamls.helionplay.data.repository.syncplay.JellyfinSyncPlayRepository
+import com.streamls.helionplay.data.repository.syncplay.SyncPlayRepository
+import com.streamls.helionplay.data.repository.userdata.JellyfinUserDataRepository
+import com.streamls.helionplay.data.repository.userdata.UserDataRepository
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+private val Context.dataStore: DataStore<Preferences> by
+    preferencesDataStore(name = "afinity_preferences")
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(jellyfinAuthRepository: JellyfinAuthRepository): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindServerRepository(
+        jellyfinServerRepository: JellyfinServerRepository
+    ): ServerRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMediaRepository(
+        jellyfinMediaRepository: JellyfinMediaRepository
+    ): MediaRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUserDataRepository(
+        jellyfinUserDataRepository: JellyfinUserDataRepository
+    ): UserDataRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPlaybackRepository(
+        jellyfinPlaybackRepository: JellyfinPlaybackRepository
+    ): PlaybackRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindJellyfinRepository(
+        jellyfinRepositoryImpl: JellyfinRepositoryImpl
+    ): JellyfinRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDatabaseRepository(
+        databaseRepositoryImpl: DatabaseRepositoryImpl
+    ): DatabaseRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPreferencesRepository(
+        preferencesRepositoryImpl: PreferencesRepositoryImpl
+    ): PreferencesRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDownloadRepository(
+        jellyfinDownloadRepository: JellyfinDownloadRepository
+    ): DownloadRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSyncPlayRepository(
+        jellyfinSyncPlayRepository: JellyfinSyncPlayRepository
+    ): SyncPlayRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMusicRepository(
+        jellyfinMusicRepository: JellyfinMusicRepository
+    ): MusicRepository
+
+    companion object {
+        @Provides
+        @Singleton
+        fun provideWorkManager(@ApplicationContext context: Context): WorkManager {
+            return WorkManager.getInstance(context)
+        }
+
+        @Provides
+        @Singleton
+        fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> {
+            return context.dataStore
+        }
+    }
+}

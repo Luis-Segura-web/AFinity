@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Zasilane przez Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">Uwierzytelnianie...</string>
     <string name="loading_phase_offline">Gotowy (Tryb offline)</string>
@@ -246,8 +246,8 @@
     <string name="track_none">Brak</string>
     <string name="track_number_fmt">Tor %1$d</string>
     <string name="audio_channel_fmt">(%1$dch)</string>
-    <string name="playback_channel_name">Odtwarzanie audiobooków AFinity</string>
-    <string name="music_playback_channel_name">Odtwarzanie muzyki AFinity</string>
+    <string name="playback_channel_name">Odtwarzanie audiobooków HeliONPlay</string>
+    <string name="music_playback_channel_name">Odtwarzanie muzyki HeliONPlay</string>
     <string name="cd_logo">Logo</string>
     <string name="cd_series_logo">Logo serialu</string>
     <string name="cd_back">Wstecz</string>
@@ -613,7 +613,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">Rozłączenie usunie konfigurację Audiobookshelf. Możesz połączyć się ponownie w dowolnym momencie.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Nie udało się rozłączyć z Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Włącz powiadomienia</string>
-    <string name="notification_permission_message">AFinity używa powiadomień do sterowania odtwarzaniem muzyki i audiobooków (ekran blokady i pasek powiadomień) oraz do informowania o dostępnych aktualizacjach aplikacji.\n\nJeśli później zmienisz zdanie, możesz włączyć je w App Info → Permissions → Notifications.</string>
+    <string name="notification_permission_message">HeliONPlay używa powiadomień do sterowania odtwarzaniem muzyki i audiobooków (ekran blokady i pasek powiadomień) oraz do informowania o dostępnych aktualizacjach aplikacji.\n\nJeśli później zmienisz zdanie, możesz włączyć je w App Info → Permissions → Notifications.</string>
     <string name="notification_permission_yes">Zezwól</string>
     <string name="notification_permission_no">Nie, dzięki</string>
     <string name="pref_downloads">Pobierania</string>

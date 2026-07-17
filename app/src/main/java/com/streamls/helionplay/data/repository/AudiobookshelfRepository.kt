@@ -1,0 +1,160 @@
+package com.streamls.helionplay.data.repository
+
+import com.streamls.helionplay.data.models.audiobookshelf.AudibleRating
+import com.streamls.helionplay.data.models.audiobookshelf.AudiobookshelfSeries
+import com.streamls.helionplay.data.models.audiobookshelf.AudiobookshelfUser
+import com.streamls.helionplay.data.models.audiobookshelf.Library
+import com.streamls.helionplay.data.models.audiobookshelf.LibraryItem
+import com.streamls.helionplay.data.models.audiobookshelf.LibraryStats
+import com.streamls.helionplay.data.models.audiobookshelf.ListeningSessionsResponse
+import com.streamls.helionplay.data.models.audiobookshelf.ListeningStats
+import com.streamls.helionplay.data.models.audiobookshelf.MediaProgress
+import com.streamls.helionplay.data.models.audiobookshelf.PersonalizedView
+import com.streamls.helionplay.data.models.audiobookshelf.PlaybackSession
+import com.streamls.helionplay.data.models.audiobookshelf.SearchResponse
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import java.util.UUID
+
+data class ItemWithProgress(val item: LibraryItem, val progress: MediaProgress?)
+
+interface AudiobookshelfRepository {
+
+    suspend fun verifyServer(url: String): Boolean
+
+    suspend fun setActiveJellyfinSession(serverId: String, userId: UUID)
+
+    fun clearActiveSession()
+
+    val currentSessionId: StateFlow<String?>
+
+    val isAuthenticated: StateFlow<Boolean>
+
+    val currentConfig: StateFlow<AudiobookshelfConfig?>
+
+    suspend fun login(
+        serverUrl: String,
+        username: String,
+        password: String,
+    ): Result<AudiobookshelfUser>
+
+    suspend fun logout(): Result<Unit>
+
+    suspend fun validateToken(): Result<Boolean>
+
+    suspend fun setServerUrl(url: String)
+
+    suspend fun getServerUrl(): String?
+
+    suspend fun hasValidConfiguration(): Boolean
+
+    suspend fun getAllKnownAddresses(): List<String>
+
+    fun getLibrariesFlow(): Flow<List<Library>>
+
+    suspend fun refreshLibraries(): Result<List<Library>>
+
+    suspend fun getLibrary(libraryId: String): Result<Library>
+
+    suspend fun getLibraryStats(libraryId: String): Result<LibraryStats>
+
+    fun getLibraryItemsFlow(libraryId: String): Flow<List<LibraryItem>>
+
+    suspend fun refreshLibraryItems(
+        libraryId: String,
+        limit: Int = 50,
+        page: Int = 0,
+    ): Result<List<LibraryItem>>
+
+    suspend fun getItemDetails(itemId: String): Result<LibraryItem>
+
+    /** Reads title/author/coverUrl from Room cache only — no network call. */
+    suspend fun getCachedItemMetadata(itemId: String): Triple<String, String?, String?>?
+
+    suspend fun searchLibrary(libraryId: String, query: String): Result<SearchResponse>
+
+    fun getSeriesPages(libraryId: String, limit: Int = 100): Flow<List<AudiobookshelfSeries>>
+
+    suspend fun getSeriesItems(
+        libraryId: String,
+        seriesId: String,
+        limit: Int = 4,
+    ): Result<SeriesItemsResult>
+
+    val personalizedCache: StateFlow<Map<String, List<PersonalizedView>>>
+
+    suspend fun getPersonalized(
+        libraryId: String,
+        shelves: List<String>? = null,
+        limit: Int = 15,
+    ): Result<List<PersonalizedView>>
+
+    fun getInProgressItemsFlow(): Flow<List<ItemWithProgress>>
+
+    suspend fun refreshProgress(): Result<List<MediaProgress>>
+
+    suspend fun updateProgress(
+        itemId: String,
+        episodeId: String?,
+        currentTime: Double,
+        duration: Double,
+        isFinished: Boolean,
+    ): Result<MediaProgress>
+
+    suspend fun applyRemoteProgress(progressList: List<MediaProgress>): Int
+
+    suspend fun applyRemoteItem(item: LibraryItem)
+
+    suspend fun removeRemoteItem(itemId: String)
+
+    fun getProgressForItemFlow(itemId: String): Flow<MediaProgress?>
+
+    fun getEpisodeProgressMapFlow(itemId: String): Flow<Map<String, MediaProgress>>
+
+    fun getAllProgressFlow(): Flow<Map<String, MediaProgress>>
+
+    suspend fun startPlaybackSession(itemId: String, episodeId: String?): Result<PlaybackSession>
+
+    suspend fun syncPlaybackSession(
+        sessionId: String,
+        timeListened: Double,
+        currentTime: Double,
+        duration: Double,
+    ): Result<Unit>
+
+    suspend fun closePlaybackSession(
+        sessionId: String,
+        currentTime: Double,
+        timeListened: Double,
+        duration: Double,
+    ): Result<Unit>
+
+    val currentActiveContext: Pair<String, UUID>?
+
+    suspend fun syncPendingProgress(serverId: String, userId: UUID): Result<Int>
+
+    suspend fun getGenres(libraryIds: List<String>): Result<List<String>>
+
+    suspend fun getLibraryItemsByGenre(libraryId: String, genre: String): Result<List<LibraryItem>>
+
+    suspend fun getGenreItemsLimited(
+        libraryId: String,
+        genre: String,
+        limit: Int,
+    ): Result<List<LibraryItem>>
+
+    suspend fun getListeningStats(): Result<ListeningStats>
+
+    suspend fun getListeningSessions(itemsPerPage: Int = 15): Result<ListeningSessionsResponse>
+
+    suspend fun getAudibleRating(
+        itemId: String,
+        asin: String?,
+        title: String,
+        authorName: String?,
+    ): Result<AudibleRating?>
+}
+
+data class AudiobookshelfConfig(val serverUrl: String, val absUserId: String, val username: String)
+
+data class SeriesItemsResult(val items: List<LibraryItem>, val totalBooks: Int)

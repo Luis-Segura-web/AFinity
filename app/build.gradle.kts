@@ -16,7 +16,14 @@ val appName = project.property("app.name") as String
 val appVersionName = project.property("app.versionName") as String
 val appVersionCode = project.property("app.versionCode") as String
 
-base { archivesName.set("afinity-v${appVersionName}") }
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+}
+val tmdbReadAccessToken = (localProperties.getProperty("TMDB_READ_ACCESS_TOKEN")
+    ?: providers.environmentVariable("TMDB_READ_ACCESS_TOKEN").orNull
+    ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
+
+base { archivesName.set("helionplay-v${appVersionName}") }
 
 aboutLibraries {
     library {
@@ -31,7 +38,7 @@ aboutLibraries {
 }
 
 configure<ApplicationExtension> {
-    namespace = "com.makd.afinity"
+    namespace = "com.streamls.helionplay"
     compileSdk = 37
 
     val keyPropertiesFile = rootProject.file("key.properties")
@@ -50,8 +57,8 @@ configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = "com.makd.afinity"
-        minSdk = 35
+        applicationId = "com.streamls.helionplay"
+        minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode.toInt()
         versionName = appVersionName
@@ -59,6 +66,7 @@ configure<ApplicationExtension> {
         buildConfigField("String", "APP_NAME", "\"${appName}\"")
         buildConfigField("String", "VERSION_NAME", "\"${appVersionName}\"")
         buildConfigField("int", "VERSION_CODE", appVersionCode)
+        buildConfigField("String", "TMDB_READ_ACCESS_TOKEN", "\"$tmdbReadAccessToken\"")
     }
 
     buildTypes {
@@ -76,9 +84,11 @@ configure<ApplicationExtension> {
             buildConfigField("boolean", "DEBUG", "false")
             buildConfigField("boolean", "IS_NIGHTLY", "false")
             buildConfigField("String", "BUILD_TIME", "\"\"")
-            signingConfig =
-                if (hasReleaseKeystore) signingConfigs.getByName("release")
-                else signingConfigs.getByName("debug")
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
+                throw GradleException("Release signing requires key.properties outside source control")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -87,7 +97,7 @@ configure<ApplicationExtension> {
         create("nightly") {
             initWith(getByName("release"))
             applicationIdSuffix = ".nightly"
-            resValue("string", "app_name", "AFinity Nightly")
+            resValue("string", "app_name", "HeliONPlay Nightly")
             buildConfigField("boolean", "IS_NIGHTLY", "true")
             buildConfigField("String", "BUILD_TIME", "\"${System.currentTimeMillis()}\"")
         }
@@ -194,6 +204,7 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.jellyfin.core)
     implementation(libs.kotlinx.serialization.json)
+    implementation("net.sf.kxml:kxml2:2.3.0")
     implementation(libs.libmpv)
     implementation(libs.lottie.compose)
     implementation(libs.media3.ffmpeg.decoder)
@@ -214,4 +225,5 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.android.compiler)
     ksp(libs.kotlin.metadata.jvm)
+    testImplementation(kotlin("test-junit"))
 }

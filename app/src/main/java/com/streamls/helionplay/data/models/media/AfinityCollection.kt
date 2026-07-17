@@ -1,0 +1,47 @@
+package com.streamls.helionplay.data.models.media
+
+import com.streamls.helionplay.data.models.common.CollectionType
+import com.streamls.helionplay.data.models.extensions.toAfinityImages
+import java.util.UUID
+import org.jellyfin.sdk.model.api.BaseItemDto
+
+data class AfinityCollection(
+    override val id: UUID,
+    override val name: String,
+    override val originalTitle: String? = null,
+    override val overview: String = "",
+    override val played: Boolean = false,
+    override val favorite: Boolean = false,
+    override val liked: Boolean = false,
+    override val canPlay: Boolean = false,
+    override val canDownload: Boolean = false,
+    override val sources: List<AfinitySource> = emptyList(),
+    override val runtimeTicks: Long = 0L,
+    override val playbackPositionTicks: Long = 0L,
+    override val unplayedItemCount: Int? = null,
+    val type: CollectionType,
+    override val images: AfinityImages,
+    override val chapters: List<AfinityChapter> = emptyList(),
+    override val providerIds: Map<String, String>?,
+    override val externalUrls: List<AfinityExternalUrl>?,
+) : AfinityItem
+
+fun BaseItemDto.toAfinityCollection(baseUrl: String): AfinityCollection? {
+    val type = CollectionType.fromString(collectionType?.serialName)
+
+    if (type !in CollectionType.supported) {
+        return null
+    }
+
+    return AfinityCollection(
+        id = id,
+        name = name.orEmpty(),
+        type = type,
+        played = userData?.played == true,
+        favorite = userData?.isFavorite == true,
+        liked = userData?.likes == true,
+        images = toAfinityImages(baseUrl),
+        providerIds = providerIds?.mapNotNull { (key, value) -> value?.let { key to it } }?.toMap(),
+        externalUrls = externalUrls?.map { it.toAfinityExternalUrl() },
+    )
+}

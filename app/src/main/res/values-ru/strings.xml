@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Работает на Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">Аутентификация...</string>
     <string name="loading_phase_offline">Готово (Оффлайн-режим)</string>
@@ -337,7 +337,7 @@
     <string name="search_placeholder">Поиск</string>
     <string name="cd_clear">Очистить</string>
     <string name="filter_request">Запрос</string>
-    <string name="playback_channel_name">Вопроизведение аудиокниг в AFinity</string>
+    <string name="playback_channel_name">Вопроизведение аудиокниг в HeliONPlay</string>
     <string name="filter_audiobooks">Аудиокниги</string>
     <string name="explore_genres">Исследуйте жанры</string>
     <string name="search_results_count_fmt">Найдено %1$d результатов</string>
@@ -592,7 +592,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">Отключение удалит ваши настройки Audiobookshelf. Переподключение доступно в любой момент.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Не удалось отключиться от Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Включить уведомления</string>
-    <string name="notification_permission_message">AFinity использует уведомления для управления воспроизведением музыки и аудиокниг (на экране блокировки и панели уведомлений), и для оповещений о доступных обновлениях.\n\nЕсли вы передумаете, разрешение можно дать вручную через меню О приложении → Разрешения → Уведомления.</string>
+    <string name="notification_permission_message">HeliONPlay использует уведомления для управления воспроизведением музыки и аудиокниг (на экране блокировки и панели уведомлений), и для оповещений о доступных обновлениях.\n\nЕсли вы передумаете, разрешение можно дать вручную через меню О приложении → Разрешения → Уведомления.</string>
     <string name="notification_permission_yes">Разрешить</string>
     <string name="notification_permission_no">Нет, спасибо</string>
     <string name="pref_downloads">Загрузки</string>
@@ -610,7 +610,7 @@
     <string name="dialog_select_language_title">Выбрать язык</string>
     <string name="pref_playback">Воспроизведение</string>
     <string name="pref_playback_summary">Настройки плеера и качества</string>
-    <string name="pref_group_about">Об AFinity</string>
+    <string name="pref_group_about">Об HeliONPlay</string>
     <string name="pref_version">Версия</string>
     <string name="version_fmt">%1$s (%2$s)</string>
     <string name="build_debug">Тестовая сборка</string>
@@ -1012,7 +1012,7 @@
     <string name="storage_free_of_total_fmt">%1$s свободно из %2$s</string>
     <string name="storage_used_on_volume_fmt">%1$s использовано на этом сервере</string>
     <string name="section_storage_locations">РАСПОЛОЖЕНИЯ ХРАНИЛИЩ</string>
-    <string name="music_playback_channel_name">Воспроизведение музыки в AFinity</string>
+    <string name="music_playback_channel_name">Воспроизведение музыки в HeliONPlay</string>
     <string name="download_location_section">Место хранения</string>
     <string name="media_route_menu_title">Транслировать</string>
     <string name="music_sort_name_az">А → Я</string>
@@ -1212,7 +1212,7 @@
     <string name="connection_label_remote">Удаленно</string>
     <string name="connection_label_offline">Не в сети</string>
     <string name="drawer_admin_badge">Админ</string>
-    <string name="drawer_app_version">AFinity v%1$s</string>
+    <string name="drawer_app_version">HeliONPlay v%1$s</string>
     <string name="playback_stats_label_video_output">Видеовыход</string>
     <string name="playback_stats_value_direct_play_local">Прямое воспроизведение (локальный файл)</string>
     <string name="playback_stats_value_bitrate_container_fmt">%1$s Мбит/с (контейнер)</string>

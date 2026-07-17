@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Propulsé par Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_status_authenticating">Authentification en cours…</string>
     <string name="loading_phase_offline">Prêt (mode hors ligne)</string>
     <string name="loading_phase_connecting">Connexion au serveur…</string>
@@ -186,7 +186,7 @@
     <string name="track_unknown">Inconnu</string>
     <string name="track_none">Aucun</string>
     <string name="track_number_fmt">Piste %1$d</string>
-    <string name="playback_channel_name">Lecture de livres audio Afinity</string>
+    <string name="playback_channel_name">Lecture de livres audio HeliONPlay</string>
     <string name="cd_series_logo">Série Logo</string>
     <string name="cd_back">Retour</string>
     <string name="cd_lock">Verrouillage</string>
@@ -546,7 +546,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">La déconnexion supprimera votre configuration Audiobookshelf. Vous pouvez vous reconnecter à tout moment.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Impossible de se déconnecter d\'Audiobookshelf : %1$s</string>
     <string name="notification_permission_title">Activer les notifications</string>
-    <string name="notification_permission_message">AFinity a besoin de l\'autorisation de notification pour afficher le lecteur multimédia dans votre panneau de notifications et sur votre écran de verrouillage pendant la lecture de livres audio ou de podcasts.\n\nSi vous changez d\'avis plus tard, vous pouvez l\'activer manuellement depuis Informations sur l\'application &gt; Autorisations &gt; Notifications.</string>
+    <string name="notification_permission_message">HeliONPlay a besoin de l\'autorisation de notification pour afficher le lecteur multimédia dans votre panneau de notifications et sur votre écran de verrouillage pendant la lecture de livres audio ou de podcasts.\n\nSi vous changez d\'avis plus tard, vous pouvez l\'activer manuellement depuis Informations sur l\'application &gt; Autorisations &gt; Notifications.</string>
     <string name="notification_permission_yes">Autoriser</string>
     <string name="notification_permission_no">Non merci</string>
     <string name="pref_downloads">Téléchargements</string>

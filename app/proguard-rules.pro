@@ -22,4 +22,4 @@
 
 # Google Cast SDK
 -keep class com.google.android.gms.cast.** { *; }
--keep class com.makd.afinity.cast.CastOptionsProvider { *; }
+-keep class com.streamls.helionplay.cast.CastOptionsProvider { *; }

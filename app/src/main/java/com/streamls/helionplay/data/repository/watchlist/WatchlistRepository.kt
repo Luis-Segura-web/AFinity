@@ -1,0 +1,39 @@
+package com.streamls.helionplay.data.repository.watchlist
+
+import com.streamls.helionplay.data.models.media.AfinityBoxSet
+import com.streamls.helionplay.data.models.media.AfinityEpisode
+import com.streamls.helionplay.data.models.media.AfinityMovie
+import com.streamls.helionplay.data.models.media.AfinitySeason
+import com.streamls.helionplay.data.models.media.AfinityShow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import java.util.UUID
+
+interface WatchlistRepository {
+
+    suspend fun addToWatchlist(itemId: UUID, itemType: String): Boolean
+
+    suspend fun removeFromWatchlist(itemId: UUID): Boolean
+
+    suspend fun isInWatchlist(itemId: UUID): Boolean
+
+    fun isInWatchlistFlow(itemId: UUID): Flow<Boolean>
+
+    suspend fun getWatchlistBoxSets(): List<AfinityBoxSet>
+
+    suspend fun getWatchlistMovies(): List<AfinityMovie>
+
+    suspend fun getWatchlistShows(): List<AfinityShow>
+
+    suspend fun getWatchlistSeasons(): List<AfinitySeason>
+
+    suspend fun getWatchlistEpisodes(): List<AfinityEpisode>
+
+    suspend fun getWatchlistCount(): Int
+
+    val watchlistCountFlow: StateFlow<Int?>
+
+    suspend fun refreshWatchlistCount()
+
+    suspend fun clearWatchlist()
+}
