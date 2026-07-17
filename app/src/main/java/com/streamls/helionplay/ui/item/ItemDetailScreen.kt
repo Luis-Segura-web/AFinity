@@ -1,0 +1,1154 @@
+@file:OptIn(UnstableApi::class)
+
+package com.streamls.helionplay.ui.item
+
+import android.content.Context
+import android.content.res.Configuration
+import androidx.annotation.OptIn
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.util.UnstableApi
+import androidx.navigation.NavController
+import androidx.paging.PagingData
+import com.streamls.helionplay.R
+import com.streamls.helionplay.data.models.download.DownloadInfo
+import com.streamls.helionplay.data.models.extensions.backdropImageUrl
+import com.streamls.helionplay.data.models.extensions.logoImageUrlWithTransparency
+import com.streamls.helionplay.data.models.extensions.primaryImageUrl
+import com.streamls.helionplay.data.models.extensions.showBackdropImageUrl
+import com.streamls.helionplay.data.models.extensions.showLogoImageUrl
+import com.streamls.helionplay.data.models.mdblist.MdbListRating
+import com.streamls.helionplay.data.models.mdblist.MdbListRatingBadges
+import com.streamls.helionplay.data.models.media.AfinityBoxSet
+import com.streamls.helionplay.data.models.media.AfinityEpisode
+import com.streamls.helionplay.data.models.media.AfinityItem
+import com.streamls.helionplay.data.models.media.AfinityMovie
+import com.streamls.helionplay.data.models.media.AfinitySeason
+import com.streamls.helionplay.data.models.media.AfinityShow
+import com.streamls.helionplay.data.models.media.AfinityVideo
+import com.streamls.helionplay.data.models.tmdb.TmdbReview
+import com.streamls.helionplay.navigation.Destination
+import com.streamls.helionplay.navigation.LocalPlayerOffset
+import com.streamls.helionplay.ui.admin.refresh.RefreshMetadataDialog
+import com.streamls.helionplay.ui.components.AfinityTopAppBar
+import com.streamls.helionplay.ui.components.AsyncImage
+import com.streamls.helionplay.ui.components.OutlinedBackdropTitle
+import com.streamls.helionplay.ui.components.FullScreenError
+import com.streamls.helionplay.ui.components.FullScreenLoading
+import com.streamls.helionplay.ui.item.components.BoxSetDetailContent
+import com.streamls.helionplay.ui.item.components.EpisodeDetailOverlay
+import com.streamls.helionplay.ui.item.components.MovieDetailContent
+import com.streamls.helionplay.ui.item.components.QualitySelectionDialog
+import com.streamls.helionplay.ui.item.components.SeasonDetailContent
+import com.streamls.helionplay.ui.item.components.SeriesDetailContent
+import com.streamls.helionplay.ui.item.components.StorageLocationDialog
+import com.streamls.helionplay.ui.item.components.VersionPickerDialog
+import com.streamls.helionplay.ui.item.components.shared.ActionButtonsRow
+import com.streamls.helionplay.ui.item.components.shared.AdminAction
+import com.streamls.helionplay.ui.item.components.shared.HeroSection
+import com.streamls.helionplay.ui.item.components.shared.MediaSourceOption
+import com.streamls.helionplay.ui.item.components.shared.MetadataRow
+import com.streamls.helionplay.ui.item.components.shared.PlaybackSelection
+import com.streamls.helionplay.ui.item.components.shared.PrimaryPlaybackButton
+import com.streamls.helionplay.ui.item.components.shared.SimilarItemsSection
+import com.streamls.helionplay.ui.item.components.shared.VideoQualitySelection
+import com.streamls.helionplay.ui.player.PlayerLauncher
+import com.streamls.helionplay.ui.utils.IntentUtils
+import com.streamls.helionplay.ui.utils.rememberTopBarOpacity
+import com.streamls.helionplay.ui.utils.verticalLayoutOffset
+import com.streamls.helionplay.util.rememberPreferencesRepository
+import kotlinx.coroutines.flow.Flow
+import org.jellyfin.sdk.model.api.MediaStreamType
+import timber.log.Timber
+
+@Composable
+fun ItemDetailScreen(
+    onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
+    navController: NavController,
+    modifier: Modifier = Modifier,
+    viewModel: ItemDetailViewModel = hiltViewModel(),
+    widthSizeClass: WindowWidthSizeClass,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
+    val nextEpisode = uiState.nextEpisode
+    val context = LocalContext.current
+    val selectedEpisodeWatchlistStatus by
+        viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
+    val selectedEpisodeDownloadInfo by
+        viewModel.selectedEpisodeDownloadInfo.collectAsStateWithLifecycle()
+    val canDownload by viewModel.canDownload.collectAsStateWithLifecycle()
+    val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
+    var showEpisodeRefreshDialog by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onScreenResumed()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    var pendingPlayItem by remember { mutableStateOf<AfinityItem?>(null) }
+    var pendingPlaySelection by remember { mutableStateOf<PlaybackSelection?>(null) }
+    var showVersionPickerForPlay by remember { mutableStateOf(false) }
+    var pendingNavigationSeriesId by remember { mutableStateOf<String?>(null) }
+
+    fun interceptPlayClick(item: AfinityItem, selection: PlaybackSelection?) {
+        val remoteSources =
+            item.sources.filter {
+                it.type == com.streamls.helionplay.data.models.media.AfinitySourceType.REMOTE
+            }
+        if (remoteSources.size > 1 && item !is AfinityMovie) {
+            pendingPlayItem = item
+            pendingPlaySelection = selection
+            showVersionPickerForPlay = true
+        } else {
+            onPlayClick(item, selection)
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        when {
+            uiState.isLoading -> {
+                FullScreenLoading()
+            }
+            uiState.error != null -> {
+                FullScreenError(message = uiState.error!!)
+            }
+            uiState.item != null -> {
+                ItemDetailContent(
+                    item = uiState.item!!,
+                    hasPlayableItems = uiState.hasPlayableItems,
+                    seasons = uiState.seasons,
+                    boxSetItems = uiState.boxSetItems,
+                    containingBoxSets = uiState.containingBoxSets,
+                    similarItems = uiState.similarItems,
+                    nextEpisode = nextEpisode,
+                    baseUrl = viewModel.getBaseUrl(),
+                    specialFeatures = uiState.specialFeatures,
+                    isInWatchlist = uiState.item?.liked == true,
+                    episodesPagingData = uiState.episodesPagingData,
+                    downloadInfo = uiState.downloadInfo,
+                    tmdbReviews = uiState.tmdbReviews,
+                    mdbRatings = uiState.mdbRatings,
+                    mdbRatingBadges = uiState.mdbRatingBadges,
+                    omdbAwards = uiState.omdbAwards,
+                    isRatingsFromCache = uiState.isRatingsFromCache,
+                    movieParts = uiState.movieParts,
+                    onPlayClick = { item, selection -> interceptPlayClick(item, selection) },
+                    onBoxSetItemClick = { item ->
+                        if (item is AfinityEpisode) {
+                            viewModel.selectEpisode(item)
+                        } else {
+                            val route =
+                                Destination.createItemDetailRoute(
+                                    itemId = item.id.toString(),
+                                    itemType =
+                                        when (item) {
+                                            is AfinityShow -> "Series"
+                                            is AfinitySeason -> "Season"
+                                            else -> null
+                                        },
+                                    seriesId = (item as? AfinitySeason)?.seriesId?.toString(),
+                                )
+                            navController.navigate(route)
+                        }
+                    },
+                    onSpecialFeatureClick = { specialFeature ->
+                        val mediaSourceId = specialFeature.sources.firstOrNull()?.id
+                        if (mediaSourceId != null) {
+                            val startPos =
+                                if (specialFeature.playbackPositionTicks > 0)
+                                    specialFeature.playbackPositionTicks / 10000
+                                else 0L
+                            PlayerLauncher.launch(
+                                context = context,
+                                itemId = specialFeature.id,
+                                mediaSourceId = mediaSourceId,
+                                audioStreamIndex = null,
+                                subtitleStreamIndex = null,
+                                startPositionMs = startPos,
+                            )
+                        } else {
+                            Timber.w(
+                                "Special feature has no playable source: name=${specialFeature.name}, type=${specialFeature::class.simpleName}"
+                            )
+                        }
+                    },
+                    navController = navController,
+                    viewModel = viewModel,
+                    widthSizeClass = widthSizeClass,
+                )
+            }
+        }
+
+        selectedEpisode?.let { episode ->
+            EpisodeDetailOverlay(
+                episode = episode,
+                isInWatchlist = selectedEpisodeWatchlistStatus,
+                downloadInfo = selectedEpisodeDownloadInfo,
+                onDismiss = { viewModel.clearSelectedEpisode() },
+                onPlayClick = { episodeToPlay, selection ->
+                    viewModel.clearSelectedEpisode()
+                    interceptPlayClick(episodeToPlay, selection)
+                },
+                onToggleFavorite = { viewModel.toggleEpisodeFavorite(episode) },
+                onToggleWatchlist = { viewModel.toggleEpisodeWatchlist(episode) },
+                onToggleWatched = { viewModel.toggleEpisodeWatched(episode) },
+                onDownloadClick = { viewModel.onDownloadClick() },
+                onPauseDownload = { viewModel.pauseDownload() },
+                onResumeDownload = { viewModel.resumeDownload() },
+                onCancelDownload = { viewModel.cancelDownload() },
+                canDownload = canDownload,
+                onGoToSeries =
+                    if (uiState.item !is AfinityShow && uiState.item !is AfinitySeason) {
+                        {
+                            viewModel.clearSelectedEpisode()
+                            pendingNavigationSeriesId = episode.seriesId.toString()
+                        }
+                    } else null,
+                isAdmin = isAdmin,
+                onAdminAction = { action ->
+                    when (action) {
+                        AdminAction.EditMetadata ->
+                            navController.navigate(
+                                Destination.createEditMetadataRoute(episode.id.toString())
+                            )
+                        AdminAction.EditImages ->
+                            navController.navigate(
+                                Destination.createEditImagesRoute(episode.id.toString())
+                            )
+                        AdminAction.Refresh -> showEpisodeRefreshDialog = true
+                        AdminAction.Identify -> Unit
+                    }
+                },
+            )
+
+            if (showEpisodeRefreshDialog) {
+                RefreshMetadataDialog(
+                    itemId = episode.id.toString(),
+                    onDismiss = { showEpisodeRefreshDialog = false },
+                )
+            }
+        }
+
+        LaunchedEffect(selectedEpisode, pendingNavigationSeriesId) {
+            if (selectedEpisode == null && pendingNavigationSeriesId != null) {
+                kotlinx.coroutines.delay(300)
+                val route =
+                    Destination.createItemDetailRoute(
+                        itemId = pendingNavigationSeriesId!!,
+                        itemType = "Series",
+                    )
+                navController.navigate(route)
+                pendingNavigationSeriesId = null
+            }
+        }
+
+        if (uiState.showQualityDialog) {
+            val currentItem = selectedEpisode ?: uiState.item
+            val remoteSources =
+                currentItem?.sources?.filter {
+                    it.type == com.streamls.helionplay.data.models.media.AfinitySourceType.REMOTE
+                } ?: emptyList()
+
+            if (remoteSources.isNotEmpty()) {
+                QualitySelectionDialog(
+                    sources = remoteSources,
+                    onSourceSelected = { source -> viewModel.onQualitySelected(source.id) },
+                    onDismiss = { viewModel.dismissQualityDialog() },
+                    volumes = uiState.availableVolumes,
+                    selectedVolumeId = uiState.selectedVolumeId,
+                    onVolumeSelected = { viewModel.onVolumeSelected(it) },
+                    onConfirm = { source, _ -> viewModel.onQualitySelected(source.id) },
+                )
+            }
+        }
+
+        if (uiState.showLocationDialog) {
+            StorageLocationDialog(
+                volumes = uiState.availableVolumes,
+                selectedVolumeId = uiState.selectedVolumeId,
+                onVolumeSelected = { viewModel.onVolumeSelected(it) },
+                onConfirm = { viewModel.onLocationConfirmed() },
+                onDismiss = { viewModel.dismissLocationDialog() },
+            )
+        }
+
+        if (showVersionPickerForPlay) {
+            val item = pendingPlayItem
+            if (item != null) {
+                val remoteSources =
+                    item.sources.filter {
+                        it.type == com.streamls.helionplay.data.models.media.AfinitySourceType.REMOTE
+                    }
+                VersionPickerDialog(
+                    sources = remoteSources,
+                    selectedSourceId = pendingPlaySelection?.mediaSourceId,
+                    onVersionSelected = { source ->
+                        showVersionPickerForPlay = false
+                        val finalSelection =
+                            pendingPlaySelection?.copy(mediaSourceId = source.id)
+                                ?: PlaybackSelection(
+                                    mediaSourceId = source.id,
+                                    audioStreamIndex = null,
+                                    subtitleStreamIndex = null,
+                                    videoStreamIndex = null,
+                                )
+                        onPlayClick(item, finalSelection)
+                        pendingPlayItem = null
+                        pendingPlaySelection = null
+                    },
+                    onDismiss = {
+                        showVersionPickerForPlay = false
+                        pendingPlayItem = null
+                        pendingPlaySelection = null
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemDetailContent(
+    item: AfinityItem,
+    hasPlayableItems: Boolean,
+    seasons: List<AfinitySeason>,
+    boxSetItems: List<AfinityItem>,
+    containingBoxSets: List<AfinityBoxSet>,
+    similarItems: List<AfinityItem>,
+    nextEpisode: AfinityEpisode?,
+    baseUrl: String,
+    specialFeatures: List<AfinityItem>,
+    isInWatchlist: Boolean,
+    episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
+    downloadInfo: DownloadInfo?,
+    tmdbReviews: List<TmdbReview>,
+    mdbRatings: List<MdbListRating>,
+    mdbRatingBadges: MdbListRatingBadges,
+    omdbAwards: String?,
+    isRatingsFromCache: Boolean,
+    movieParts: List<AfinityItem>,
+    onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
+    onBoxSetItemClick: (AfinityItem) -> Unit,
+    onSpecialFeatureClick: (AfinityItem) -> Unit,
+    navController: NavController,
+    viewModel: ItemDetailViewModel,
+    widthSizeClass: WindowWidthSizeClass,
+) {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val lazyListState = rememberLazyListState()
+    val topBarOpacity by rememberTopBarOpacity(lazyListState)
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (isLandscape) {
+            LandscapeItemDetailContent(
+                item = item,
+                hasPlayableItems = hasPlayableItems,
+                seasons = seasons,
+                boxSetItems = boxSetItems,
+                containingBoxSets = containingBoxSets,
+                similarItems = similarItems,
+                nextEpisode = nextEpisode,
+                baseUrl = baseUrl,
+                specialFeatures = specialFeatures,
+                isInWatchlist = isInWatchlist,
+                episodesPagingData = episodesPagingData,
+                downloadInfo = downloadInfo,
+                tmdbReviews = tmdbReviews,
+                mdbRatings = mdbRatings,
+                mdbRatingBadges = mdbRatingBadges,
+                omdbAwards = omdbAwards,
+                isRatingsFromCache = isRatingsFromCache,
+                movieParts = movieParts,
+                onPlayClick = onPlayClick,
+                onBoxSetItemClick = onBoxSetItemClick,
+                onSpecialFeatureClick = onSpecialFeatureClick,
+                navController = navController,
+                viewModel = viewModel,
+                context = context,
+                widthSizeClass = widthSizeClass,
+                lazyListState = lazyListState,
+            )
+        } else {
+            PortraitItemDetailContent(
+                item = item,
+                hasPlayableItems = hasPlayableItems,
+                seasons = seasons,
+                boxSetItems = boxSetItems,
+                containingBoxSets = containingBoxSets,
+                similarItems = similarItems,
+                nextEpisode = nextEpisode,
+                baseUrl = baseUrl,
+                specialFeatures = specialFeatures,
+                isInWatchlist = isInWatchlist,
+                episodesPagingData = episodesPagingData,
+                downloadInfo = downloadInfo,
+                tmdbReviews = tmdbReviews,
+                mdbRatings = mdbRatings,
+                mdbRatingBadges = mdbRatingBadges,
+                omdbAwards = omdbAwards,
+                isRatingsFromCache = isRatingsFromCache,
+                movieParts = movieParts,
+                onPlayClick = onPlayClick,
+                onBoxSetItemClick = onBoxSetItemClick,
+                onSpecialFeatureClick = onSpecialFeatureClick,
+                navController = navController,
+                viewModel = viewModel,
+                context = context,
+                widthSizeClass = widthSizeClass,
+                lazyListState = lazyListState,
+            )
+        }
+
+        AfinityTopAppBar(
+            title = {},
+            onHomeClick = {
+                navController.navigate(Destination.HOME.route) {
+                    popUpTo(Destination.HOME.route) { inclusive = false }
+                    launchSingleTop = true
+                }
+            },
+            backgroundOpacity = { topBarOpacity },
+        )
+    }
+}
+
+@Composable
+private fun LandscapeItemDetailContent(
+    item: AfinityItem,
+    hasPlayableItems: Boolean,
+    seasons: List<AfinitySeason>,
+    boxSetItems: List<AfinityItem>,
+    containingBoxSets: List<AfinityBoxSet>,
+    similarItems: List<AfinityItem>,
+    nextEpisode: AfinityEpisode?,
+    baseUrl: String,
+    specialFeatures: List<AfinityItem>,
+    isInWatchlist: Boolean,
+    episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
+    downloadInfo: DownloadInfo?,
+    tmdbReviews: List<TmdbReview>,
+    mdbRatings: List<MdbListRating>,
+    mdbRatingBadges: MdbListRatingBadges,
+    omdbAwards: String?,
+    isRatingsFromCache: Boolean,
+    movieParts: List<AfinityItem>,
+    onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
+    onBoxSetItemClick: (AfinityItem) -> Unit,
+    onSpecialFeatureClick: (AfinityItem) -> Unit,
+    navController: NavController,
+    viewModel: ItemDetailViewModel,
+    context: Context,
+    widthSizeClass: WindowWidthSizeClass,
+    lazyListState: LazyListState = rememberLazyListState(),
+) {
+    val preferencesRepository = rememberPreferencesRepository()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val canDownload by viewModel.canDownload.collectAsStateWithLifecycle()
+    val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
+    var showRefreshDialog by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val statusBarHeight = WindowInsets.statusBars.getTop(density)
+    val displayCutoutLeft = WindowInsets.displayCutout.getLeft(density, LayoutDirection.Ltr)
+    val baseColorScheme = MaterialTheme.colorScheme
+    val playerOffset = LocalPlayerOffset.current
+
+    val landscapeColorScheme =
+        remember(baseColorScheme) {
+            baseColorScheme.copy(
+                onBackground = Color.White,
+                onSurface = Color.White,
+                onSurfaceVariant = Color.White.copy(alpha = 0.7f),
+                outline = Color.White.copy(alpha = 0.5f),
+            )
+        }
+
+    MaterialTheme(colorScheme = landscapeColorScheme) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            val backdropUrl =
+                if (item is AfinitySeason) {
+                    item.images.backdropImageUrl
+                        ?: item.images.showBackdropImageUrl
+                        ?: item.images.primaryImageUrl
+                } else {
+                    item.images.backdropImageUrl ?: item.images.primaryImageUrl
+                }
+
+            if (backdropUrl != null) {
+                AsyncImage(
+                    imageUrl = backdropUrl,
+                    contentDescription = stringResource(R.string.cd_backdrop_fmt, item.name),
+                    targetWidth = 1920.dp,
+                    targetHeight = 1080.dp,
+                    modifier = Modifier.fillMaxSize().blur(0.dp),
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.Center,
+                )
+            }
+
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
+
+            Image(
+                painter = painterResource(id = R.drawable.mask),
+                contentDescription = "Mask overlay",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center,
+            )
+
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding =
+                    PaddingValues(
+                        top = with(density) { statusBarHeight.toDp() } + 64.dp,
+                        start = with(density) { displayCutoutLeft.toDp() + 16.dp },
+                        end = 16.dp,
+                        bottom = 16.dp + playerOffset,
+                    ),
+            ) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        MediaLogoHeader(item = item, isLandscape = true)
+
+                        val mediaSourceOptions = rememberMediaSourceOptions(item)
+                        val selectedMediaSource by
+                            viewModel.selectedMediaSource.collectAsStateWithLifecycle()
+
+                        LaunchedEffect(mediaSourceOptions) {
+                            if (selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
+                                viewModel.selectMediaSource(mediaSourceOptions.first())
+                            }
+                        }
+
+                        MetadataRow(
+                            item = item,
+                            boxSetItems = boxSetItems,
+                            selectedSourceId = selectedMediaSource?.id,
+                        )
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            if (item !is AfinityBoxSet && item.canPlay) {
+                                Box(modifier = Modifier.widthIn(max = 200.dp)) {
+                                    PrimaryPlaybackButton(
+                                        item = item,
+                                        nextEpisode = nextEpisode,
+                                        selectedMediaSource = selectedMediaSource,
+                                        isLoading =
+                                            viewModel.uiState
+                                                .collectAsStateWithLifecycle()
+                                                .value
+                                                .isLoading,
+                                        onPlayRequested = { targetPlayItem, selection ->
+                                            handlePlayRequest(
+                                                item,
+                                                targetPlayItem,
+                                                selection,
+                                                context,
+                                                onPlayClick,
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+
+                            ActionButtonsRow(
+                                item = item,
+                                isInWatchlist = isInWatchlist,
+                                hasTrailer = hasTrailer(item),
+                                downloadInfo = downloadInfo,
+                                hasPlayableItems = hasPlayableItems,
+                                onPlayTrailer = { playTrailer(item, context, viewModel) },
+                                onToggleWatchlist = { viewModel.toggleWatchlist() },
+                                onShufflePlay = { shufflePlay(item, nextEpisode, context) },
+                                onToggleFavorite = { viewModel.toggleFavorite() },
+                                onToggleWatched = { viewModel.toggleWatched() },
+                                onDownloadClick = { viewModel.onDownloadClick() },
+                                onPauseDownload = { viewModel.pauseDownload() },
+                                onResumeDownload = { viewModel.resumeDownload() },
+                                onCancelDownload = { viewModel.cancelDownload() },
+                                canDownload = canDownload,
+                                isLandscape = true,
+                                downloadUnavailable = uiState.downloadUnavailable,
+                                isAdmin = isAdmin,
+                                onDownloadLongClick = { viewModel.onDownloadLongClick() },
+                                onAdminAction = { action ->
+                                    when (action) {
+                                        AdminAction.EditMetadata ->
+                                            navController.navigate(
+                                                Destination.createEditMetadataRoute(
+                                                    item.id.toString()
+                                                )
+                                            )
+                                        AdminAction.Identify ->
+                                            navController.navigate(
+                                                Destination.createIdentifyItemRoute(
+                                                    item.id.toString(),
+                                                    when (item) {
+                                                        is AfinityShow -> "Series"
+                                                        else -> "Movie"
+                                                    },
+                                                )
+                                            )
+                                        AdminAction.EditImages ->
+                                            navController.navigate(
+                                                Destination.createEditImagesRoute(
+                                                    item.id.toString()
+                                                )
+                                            )
+                                        AdminAction.Refresh -> showRefreshDialog = true
+                                    }
+                                },
+                                modifier = Modifier.weight(2f),
+                            )
+
+                            if (showRefreshDialog) {
+                                RefreshMetadataDialog(
+                                    itemId = item.id.toString(),
+                                    onDismiss = { showRefreshDialog = false },
+                                )
+                            }
+                        }
+
+                        VideoQualitySelection(
+                            mediaSourceOptions = mediaSourceOptions,
+                            selectedSource = selectedMediaSource,
+                            onSourceSelected = viewModel::selectMediaSource,
+                        )
+
+                        TypeSpecificContent(
+                            item = item,
+                            hasPlayableItems = hasPlayableItems,
+                            seasons = seasons,
+                            boxSetItems = boxSetItems,
+                            containingBoxSets = containingBoxSets,
+                            similarItems = similarItems,
+                            nextEpisode = nextEpisode,
+                            baseUrl = baseUrl,
+                            specialFeatures = specialFeatures,
+                            episodesPagingData = episodesPagingData,
+                            tmdbReviews = tmdbReviews,
+                            mdbRatings = mdbRatings,
+                            mdbRatingBadges = mdbRatingBadges,
+                            omdbAwards = omdbAwards,
+                            isRatingsFromCache = isRatingsFromCache,
+                            movieParts = movieParts,
+                            onPlayClick = onPlayClick,
+                            onBoxSetItemClick = onBoxSetItemClick,
+                            onSpecialFeatureClick = onSpecialFeatureClick,
+                            navController = navController,
+                            viewModel = viewModel,
+                            preferencesRepository = preferencesRepository,
+                            widthSizeClass = widthSizeClass,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PortraitItemDetailContent(
+    item: AfinityItem,
+    hasPlayableItems: Boolean,
+    seasons: List<AfinitySeason>,
+    boxSetItems: List<AfinityItem>,
+    containingBoxSets: List<AfinityBoxSet>,
+    similarItems: List<AfinityItem>,
+    nextEpisode: AfinityEpisode?,
+    baseUrl: String,
+    specialFeatures: List<AfinityItem>,
+    isInWatchlist: Boolean,
+    episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
+    downloadInfo: DownloadInfo?,
+    tmdbReviews: List<TmdbReview>,
+    mdbRatings: List<MdbListRating>,
+    mdbRatingBadges: MdbListRatingBadges,
+    omdbAwards: String?,
+    isRatingsFromCache: Boolean,
+    movieParts: List<AfinityItem>,
+    onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
+    onBoxSetItemClick: (AfinityItem) -> Unit,
+    onSpecialFeatureClick: (AfinityItem) -> Unit,
+    navController: NavController,
+    viewModel: ItemDetailViewModel,
+    context: Context,
+    widthSizeClass: WindowWidthSizeClass,
+    lazyListState: LazyListState = rememberLazyListState(),
+) {
+    val preferencesRepository = rememberPreferencesRepository()
+    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val canDownload by viewModel.canDownload.collectAsStateWithLifecycle()
+    val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
+    var showRefreshDialog by remember { mutableStateOf(false) }
+    val playerOffset = LocalPlayerOffset.current
+
+    LazyColumn(
+        state = lazyListState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = max(bottomPadding, playerOffset) + 16.dp),
+    ) {
+        item { HeroSection(item = item) }
+
+        item {
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .verticalLayoutOffset((-110).dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                MediaLogoHeader(item = item, isLandscape = false)
+
+                val mediaSourceOptions = rememberMediaSourceOptions(item)
+                val selectedMediaSource by
+                    viewModel.selectedMediaSource.collectAsStateWithLifecycle()
+
+                LaunchedEffect(mediaSourceOptions) {
+                    if (selectedMediaSource == null && mediaSourceOptions.isNotEmpty()) {
+                        viewModel.selectMediaSource(mediaSourceOptions.first())
+                    }
+                }
+
+                MetadataRow(
+                    item = item,
+                    boxSetItems = boxSetItems,
+                    selectedSourceId = selectedMediaSource?.id,
+                )
+
+                if (item !is AfinityBoxSet && item.canPlay) {
+                    PrimaryPlaybackButton(
+                        item = item,
+                        nextEpisode = nextEpisode,
+                        selectedMediaSource = selectedMediaSource,
+                        isLoading = viewModel.uiState.collectAsStateWithLifecycle().value.isLoading,
+                        onPlayRequested = { targetPlayItem, selection ->
+                            handlePlayRequest(item, targetPlayItem, selection, context, onPlayClick)
+                        },
+                    )
+                }
+
+                ActionButtonsRow(
+                    item = item,
+                    isInWatchlist = isInWatchlist,
+                    hasTrailer = hasTrailer(item),
+                    downloadInfo = downloadInfo,
+                    hasPlayableItems = hasPlayableItems,
+                    onPlayTrailer = { playTrailer(item, context, viewModel) },
+                    onToggleWatchlist = { viewModel.toggleWatchlist() },
+                    onShufflePlay = { shufflePlay(item, nextEpisode, context) },
+                    onToggleFavorite = { viewModel.toggleFavorite() },
+                    onToggleWatched = { viewModel.toggleWatched() },
+                    onDownloadClick = { viewModel.onDownloadClick() },
+                    onPauseDownload = { viewModel.pauseDownload() },
+                    onResumeDownload = { viewModel.resumeDownload() },
+                    onCancelDownload = { viewModel.cancelDownload() },
+                    canDownload = canDownload,
+                    isLandscape = false,
+                    downloadUnavailable = uiState.downloadUnavailable,
+                    isAdmin = isAdmin,
+                    onDownloadLongClick = { viewModel.onDownloadLongClick() },
+                    onAdminAction = { action ->
+                        when (action) {
+                            AdminAction.EditMetadata ->
+                                navController.navigate(
+                                    Destination.createEditMetadataRoute(item.id.toString())
+                                )
+                            AdminAction.Identify ->
+                                navController.navigate(
+                                    Destination.createIdentifyItemRoute(
+                                        item.id.toString(),
+                                        when (item) {
+                                            is AfinityShow -> "Series"
+                                            else -> "Movie"
+                                        },
+                                    )
+                                )
+                            AdminAction.EditImages ->
+                                navController.navigate(
+                                    Destination.createEditImagesRoute(item.id.toString())
+                                )
+                            AdminAction.Refresh -> showRefreshDialog = true
+                        }
+                    },
+                )
+
+                if (showRefreshDialog) {
+                    RefreshMetadataDialog(
+                        itemId = item.id.toString(),
+                        onDismiss = { showRefreshDialog = false },
+                    )
+                }
+
+                VideoQualitySelection(
+                    mediaSourceOptions = mediaSourceOptions,
+                    selectedSource = selectedMediaSource,
+                    onSourceSelected = viewModel::selectMediaSource,
+                )
+
+                TypeSpecificContent(
+                    item = item,
+                    hasPlayableItems = hasPlayableItems,
+                    seasons = seasons,
+                    boxSetItems = boxSetItems,
+                    containingBoxSets = containingBoxSets,
+                    similarItems = similarItems,
+                    nextEpisode = nextEpisode,
+                    baseUrl = baseUrl,
+                    specialFeatures = specialFeatures,
+                    episodesPagingData = episodesPagingData,
+                    tmdbReviews = tmdbReviews,
+                    mdbRatings = mdbRatings,
+                    mdbRatingBadges = mdbRatingBadges,
+                    omdbAwards = omdbAwards,
+                    isRatingsFromCache = isRatingsFromCache,
+                    movieParts = movieParts,
+                    onPlayClick = onPlayClick,
+                    onBoxSetItemClick = onBoxSetItemClick,
+                    onSpecialFeatureClick = onSpecialFeatureClick,
+                    navController = navController,
+                    viewModel = viewModel,
+                    preferencesRepository = preferencesRepository,
+                    widthSizeClass = widthSizeClass,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.MediaLogoHeader(item: AfinityItem, isLandscape: Boolean) {
+    val density = LocalDensity.current
+    val windowInfo = LocalWindowInfo.current
+    val screenWidthDp = with(density) { windowInfo.containerSize.width.toDp() }
+    val logoToDisplay = if (item is AfinitySeason) item.images.showLogo else item.images.logo
+    val logoUrlToDisplay =
+        if (item is AfinitySeason) {
+            item.images.showLogoImageUrl?.let { url ->
+                if (url.contains("?")) "$url&format=png" else "$url?format=png"
+            }
+        } else item.images.logoImageUrlWithTransparency
+    val logoNameToDisplay = if (item is AfinitySeason) item.seriesName else item.name
+
+    if (logoToDisplay != null) {
+        AsyncImage(
+            imageUrl = logoUrlToDisplay,
+            contentDescription = stringResource(R.string.cd_logo_fmt, logoNameToDisplay),
+            contrastShadow = true,
+            targetWidth = if (isLandscape) 300.dp else screenWidthDp * 0.8f,
+            targetHeight = if (isLandscape) 150.dp else 120.dp,
+            modifier =
+                Modifier.fillMaxWidth(0.8f)
+                    .height(if (isLandscape) 150.dp else 120.dp)
+                    .align(if (isLandscape) Alignment.Start else Alignment.CenterHorizontally),
+            contentScale = ContentScale.Fit,
+            alignment = if (isLandscape) Alignment.CenterStart else Alignment.Center,
+        )
+    } else {
+        OutlinedBackdropTitle(
+            text = logoNameToDisplay,
+            style =
+                MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 32.sp,
+                    color = MaterialTheme.colorScheme.onBackground,
+                ),
+            maxLines = 3,
+            textAlign = if (!isLandscape) TextAlign.Center else TextAlign.Start,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun TypeSpecificContent(
+    item: AfinityItem,
+    hasPlayableItems: Boolean,
+    seasons: List<AfinitySeason>,
+    boxSetItems: List<AfinityItem>,
+    containingBoxSets: List<AfinityBoxSet>,
+    similarItems: List<AfinityItem>,
+    nextEpisode: AfinityEpisode?,
+    baseUrl: String,
+    specialFeatures: List<AfinityItem>,
+    episodesPagingData: Flow<PagingData<AfinityEpisode>>?,
+    tmdbReviews: List<TmdbReview>,
+    mdbRatings: List<MdbListRating>,
+    mdbRatingBadges: MdbListRatingBadges,
+    omdbAwards: String?,
+    isRatingsFromCache: Boolean,
+    movieParts: List<AfinityItem>,
+    onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
+    onBoxSetItemClick: (AfinityItem) -> Unit,
+    onSpecialFeatureClick: (AfinityItem) -> Unit,
+    navController: NavController,
+    viewModel: ItemDetailViewModel,
+    preferencesRepository: com.streamls.helionplay.data.repository.PreferencesRepository,
+    widthSizeClass: WindowWidthSizeClass,
+) {
+    when (item) {
+        is AfinityShow ->
+            SeriesDetailContent(
+                item = item,
+                seasons = seasons,
+                nextEpisode = nextEpisode,
+                specialFeatures = specialFeatures,
+                containingBoxSets = containingBoxSets,
+                tmdbReviews = tmdbReviews,
+                mdbRatings = mdbRatings,
+                mdbRatingBadges = mdbRatingBadges,
+                omdbAwards = omdbAwards,
+                isRatingsFromCache = isRatingsFromCache,
+                onEpisodeClick = { ep ->
+                    val mediaSourceId = ep.sources.firstOrNull()?.id ?: return@SeriesDetailContent
+                    val startPos =
+                        if (ep.playbackPositionTicks > 0) ep.playbackPositionTicks / 10000 else 0L
+                    PlayerLauncher.launch(
+                        navController.context,
+                        ep.id,
+                        mediaSourceId,
+                        null,
+                        null,
+                        startPos,
+                    )
+                },
+                onSpecialFeatureClick = { sf ->
+                    val mediaSourceId = sf.sources.firstOrNull()?.id
+                    if (mediaSourceId != null) {
+                        val startPos =
+                            if (sf.playbackPositionTicks > 0) sf.playbackPositionTicks / 10000
+                            else 0L
+                        PlayerLauncher.launch(
+                            context = navController.context,
+                            itemId = sf.id,
+                            mediaSourceId = mediaSourceId,
+                            audioStreamIndex = null,
+                            subtitleStreamIndex = null,
+                            startPositionMs = startPos,
+                        )
+                    } else {
+                        Timber.w(
+                            "Special feature (series) has no playable source: name=${sf.name}, type=${sf::class.simpleName}"
+                        )
+                    }
+                },
+                navController = navController,
+                widthSizeClass = widthSizeClass,
+            )
+        is AfinitySeason ->
+            SeasonDetailContent(
+                season = item,
+                episodesPagingData = episodesPagingData,
+                specialFeatures = specialFeatures,
+                containingBoxSets = containingBoxSets,
+                tmdbReviews = tmdbReviews,
+                mdbRatings = mdbRatings,
+                mdbRatingBadges = mdbRatingBadges,
+                isRatingsFromCache = isRatingsFromCache,
+                onEpisodeClick = { ep -> viewModel.selectEpisode(ep) },
+                onSpecialFeatureClick = onSpecialFeatureClick,
+                navController = navController,
+                preferencesRepository = preferencesRepository,
+                widthSizeClass = widthSizeClass,
+            )
+        is AfinityMovie ->
+            MovieDetailContent(
+                item = item,
+                baseUrl = baseUrl,
+                specialFeatures = specialFeatures,
+                containingBoxSets = containingBoxSets,
+                tmdbReviews = tmdbReviews,
+                mdbRatings = mdbRatings,
+                mdbRatingBadges = mdbRatingBadges,
+                omdbAwards = omdbAwards,
+                isRatingsFromCache = isRatingsFromCache,
+                parts = movieParts,
+                onSpecialFeatureClick = onSpecialFeatureClick,
+                onPlayClick = { movie, sel -> onPlayClick(movie, sel) },
+                onPartClick = { part -> onPlayClick(part, null) },
+                navController = navController,
+                widthSizeClass = widthSizeClass,
+            )
+        is AfinityBoxSet ->
+            BoxSetDetailContent(
+                item = item,
+                boxSetItems = boxSetItems,
+                onItemClick = onBoxSetItemClick,
+                widthSizeClass = widthSizeClass,
+            )
+    }
+
+    if (item !is AfinityBoxSet && similarItems.isNotEmpty()) {
+        SimilarItemsSection(
+            items = similarItems,
+            onItemClick = { sim ->
+                val route =
+                    Destination.createItemDetailRoute(
+                        itemId = sim.id.toString(),
+                        itemType =
+                            when (sim) {
+                                is AfinityShow -> "Series"
+                                is AfinitySeason -> "Season"
+                                else -> null
+                            },
+                        seriesId = (sim as? AfinitySeason)?.seriesId?.toString(),
+                    )
+                navController.navigate(route)
+            },
+            widthSizeClass = widthSizeClass,
+        )
+    }
+}
+
+@Composable
+private fun rememberMediaSourceOptions(item: AfinityItem): List<MediaSourceOption> {
+    return remember(item) {
+        item.sources.mapIndexed { index, source ->
+            val videoStream = source.mediaStreams.firstOrNull { it.type == MediaStreamType.VIDEO }
+            val resolution =
+                when {
+                    (videoStream?.height ?: 0) > 2160 -> "8K"
+                    (videoStream?.height ?: 0) > 1080 -> "4K"
+                    (videoStream?.height ?: 0) > 720 -> "1080p"
+                    (videoStream?.height ?: 0) > 480 -> "720p"
+                    else -> "SD"
+                }
+            val displayName =
+                when {
+                    source.name.isNotBlank() && source.name != "Default" -> source.name
+                    else -> {
+                        val codec = videoStream?.codec?.uppercase() ?: "Unknown"
+                        "$resolution $codec"
+                    }
+                }
+            MediaSourceOption(
+                id = source.id,
+                name = displayName,
+                quality = resolution,
+                codec = videoStream?.codec?.uppercase() ?: "Unknown",
+                size = source.size,
+                isDefault = index == 0,
+            )
+        }
+    }
+}
+
+private fun hasTrailer(item: AfinityItem): Boolean =
+    (item as? AfinityMovie)?.trailer != null ||
+        (item as? AfinityShow)?.trailer != null ||
+        (item as? AfinityVideo)?.trailer != null
+
+private fun playTrailer(item: AfinityItem, context: Context, viewModel: ItemDetailViewModel) {
+    viewModel.getTrailerUrl(item)?.let { IntentUtils.openYouTubeUrl(context, it) }
+}
+
+private fun handlePlayRequest(
+    item: AfinityItem,
+    targetPlayItem: AfinityItem,
+    selection: PlaybackSelection,
+    context: Context,
+    onPlayClick: (AfinityItem, PlaybackSelection?) -> Unit,
+) {
+    if (item is AfinityShow || item is AfinitySeason) {
+        PlayerLauncher.launch(
+            context = context,
+            itemId = targetPlayItem.id,
+            mediaSourceId = selection.mediaSourceId,
+            audioStreamIndex = selection.audioStreamIndex,
+            subtitleStreamIndex = selection.subtitleStreamIndex,
+            startPositionMs = selection.startPositionMs,
+            seasonId = if (item is AfinitySeason) item.id else null,
+        )
+    } else {
+        onPlayClick(targetPlayItem, selection)
+    }
+}
+
+private fun shufflePlay(item: AfinityItem, nextEpisode: AfinityEpisode?, context: Context) {
+    val episode =
+        when (item) {
+            is AfinityShow,
+            is AfinitySeason -> nextEpisode
+            else -> null
+        }
+    episode?.let { ep ->
+        val mediaSourceId = ep.sources.firstOrNull()?.id ?: return
+        PlayerLauncher.launch(
+            context = context,
+            itemId = ep.id,
+            mediaSourceId = mediaSourceId,
+            audioStreamIndex = null,
+            subtitleStreamIndex = null,
+            startPositionMs = 0L,
+            seasonId = if (item is AfinitySeason) item.id else null,
+            shuffle = true,
+        )
+    }
+}

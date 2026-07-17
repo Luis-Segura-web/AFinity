@@ -1,6 +1,9 @@
 <resources>
+    <string name="cd_random_item">Play something random</string>
+    <string name="random_item_none">Nothing new to watch</string>
+    <string name="cd_scroll_to_top">Scroll to top</string>
     <!--Splash Screen-->
-    <string name="splash_powered_by">Powered By Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">Authenticating...</string>
     <string name="loading_phase_offline">Ready (Offline Mode)</string>
@@ -11,13 +14,14 @@
     <string name="loading_phase_ready">Ready!</string>
 
     <!--Login Screen-->
-    <string name="app_name" translatable="false">AFinity</string>
+    <string name="app_name" translatable="false">HeliONPlay</string>
     <string name="login_connect_to_jellyfin">Connect to Jellyfin</string>
     <string name="login_welcome_back">Welcome Back</string>
     <string name="login_saved_servers">Saved Servers</string>
     <string name="login_add_new_server">Add New</string>
     <string name="login_server_url_label">Server URL</string>
     <string name="login_server_url_placeholder">https://jellyfin.example.com</string>
+    <string name="xtream_server_url_placeholder">https://proveedor.example.com:8080</string>
     <string name="abs_server_url_placeholder">https://abs.example.com</string>
     <string name="login_btn_connect">Connect</string>
     <string name="login_btn_cancel">Cancel</string>
@@ -62,7 +66,7 @@
     <string name="connection_label_remote">Remote</string>
     <string name="connection_label_offline">Offline</string>
     <string name="drawer_admin_badge">Admin</string>
-    <string name="drawer_app_version">AFinity v%1$s</string>
+    <string name="drawer_app_version">HeliONPlay v%1$s</string>
     <string name="cd_watched_status">Watched</string>
     <string name="cd_imdb">IMDB</string>
     <string name="cd_rotten_tomatoes">Rotten Tomatoes</string>
@@ -423,8 +427,8 @@
     <string name="track_none">None</string>
     <string name="track_number_fmt">Track %1$d</string>
     <string name="audio_channel_fmt"> (%1$dch)</string>
-    <string name="playback_channel_name">AFinity Audiobook Playback</string>
-    <string name="music_playback_channel_name">AFinity Music Playback</string>
+    <string name="playback_channel_name">HeliONPlay Audiobook Playback</string>
+    <string name="music_playback_channel_name">HeliONPlay Music Playback</string>
 
     <string name="cd_logo">Logo</string>
     <string name="cd_series_logo">Series Logo</string>
@@ -886,7 +890,7 @@
     <string name="error_audiobookshelf_logout_failed_fmt">Failed to disconnect from Audiobookshelf: %1$s</string>
 
     <string name="notification_permission_title">Enable Notifications</string>
-    <string name="notification_permission_message">AFinity uses notifications for music and audiobook playback controls (lock screen and notification shade) and to alert you when an app update is available.\n\nIf you change your mind later, you can enable it from App Info → Permissions → Notifications.</string>
+    <string name="notification_permission_message">HeliONPlay uses notifications for music and audiobook playback controls (lock screen and notification shade) and to alert you when an app update is available.\n\nIf you change your mind later, you can enable it from App Info → Permissions → Notifications.</string>
     <string name="notification_permission_yes">Allow</string>
     <string name="notification_permission_no">No Thanks</string>
 

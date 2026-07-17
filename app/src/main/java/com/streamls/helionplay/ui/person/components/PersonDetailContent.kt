@@ -1,0 +1,616 @@
+package com.streamls.helionplay.ui.person.components
+
+import android.content.Intent
+import android.content.res.Configuration
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import com.streamls.helionplay.R
+import com.streamls.helionplay.data.models.extensions.primaryBlurHash
+import com.streamls.helionplay.data.models.extensions.primaryImageUrl
+import com.streamls.helionplay.data.models.media.AfinityItem
+import com.streamls.helionplay.data.models.media.AfinityMovie
+import com.streamls.helionplay.data.models.media.AfinityPersonDetail
+import com.streamls.helionplay.data.models.media.AfinityShow
+import com.streamls.helionplay.navigation.LocalPlayerOffset
+import com.streamls.helionplay.ui.components.AsyncImage
+import com.streamls.helionplay.ui.components.FavoriteToggleButton
+import com.streamls.helionplay.ui.components.MediaItemCard
+import com.streamls.helionplay.ui.theme.CardDimensions.portraitWidth
+import com.streamls.helionplay.ui.utils.htmlToAnnotatedString
+
+@Composable
+fun PersonDetailContent(
+    person: AfinityPersonDetail,
+    movies: List<AfinityMovie>,
+    shows: List<AfinityShow>,
+    onItemClick: (AfinityItem) -> Unit,
+    onToggleFavorite: () -> Unit,
+    widthSizeClass: WindowWidthSizeClass,
+    modifier: Modifier = Modifier,
+    lazyListState: LazyListState = rememberLazyListState(),
+) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    if (isLandscape) {
+        LandscapePersonDetailContent(
+            person = person,
+            movies = movies,
+            shows = shows,
+            onItemClick = onItemClick,
+            onToggleFavorite = onToggleFavorite,
+            modifier = modifier,
+            lazyListState = lazyListState,
+        )
+    } else {
+        PortraitPersonDetailContent(
+            person = person,
+            movies = movies,
+            shows = shows,
+            onItemClick = onItemClick,
+            onToggleFavorite = onToggleFavorite,
+            widthSizeClass = widthSizeClass,
+            modifier = modifier,
+            lazyListState = lazyListState,
+        )
+    }
+}
+
+@Composable
+private fun LandscapePersonDetailContent(
+    person: AfinityPersonDetail,
+    movies: List<AfinityMovie>,
+    shows: List<AfinityShow>,
+    onItemClick: (AfinityItem) -> Unit,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+    lazyListState: LazyListState = rememberLazyListState(),
+) {
+    val paddingValues = WindowInsets.safeDrawing.asPaddingValues()
+    val playerOffset = LocalPlayerOffset.current
+
+    Box(modifier = modifier.fillMaxSize()) {
+        val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
+        AsyncImage(
+            imageUrl = person.images.primaryImageUrl,
+            contentDescription = null,
+            blurHash = person.images.primaryBlurHash,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().blur(radius = 20.dp).alpha(0.6f),
+            targetWidth = screenWidthDp,
+            targetHeight = screenWidthDp,
+        )
+
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)))
+
+        Row(
+            modifier = Modifier.fillMaxSize().padding(paddingValues).padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Column(
+                modifier = Modifier.width(280.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Card(
+                    shape = RoundedCornerShape(12.dp),
+                    elevation = CardDefaults.cardElevation(4.dp),
+                    modifier = Modifier.aspectRatio(2f / 3f),
+                ) {
+                    AsyncImage(
+                        imageUrl = person.images.primaryImageUrl,
+                        contentDescription = person.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        targetWidth = 280.dp,
+                        targetHeight = 420.dp,
+                    )
+                }
+            }
+
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(bottom = 16.dp + playerOffset),
+            ) {
+                item {
+                    Text(
+                        text = person.name,
+                        style =
+                            MaterialTheme.typography.displaySmall.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                        color = Color.White,
+                    )
+                }
+
+                item {
+                    PersonMetadataSection(
+                        person = person,
+                        onToggleFavorite = onToggleFavorite,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        PersonSharedContentBlocks(
+                            person = person,
+                            movies = movies,
+                            shows = shows,
+                            onItemClick = onItemClick,
+                            cardWidth = 140.dp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PortraitPersonDetailContent(
+    person: AfinityPersonDetail,
+    movies: List<AfinityMovie>,
+    shows: List<AfinityShow>,
+    onItemClick: (AfinityItem) -> Unit,
+    onToggleFavorite: () -> Unit,
+    widthSizeClass: WindowWidthSizeClass,
+    modifier: Modifier = Modifier,
+    lazyListState: LazyListState = rememberLazyListState(),
+) {
+    val cardWidth = widthSizeClass.portraitWidth
+    val playerOffset = LocalPlayerOffset.current
+
+    LazyColumn(
+        state = lazyListState,
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = playerOffset),
+    ) {
+        item { PersonHeroSection(person = person, modifier = Modifier.fillParentMaxHeight(0.6f)) }
+
+        item {
+            Column(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .verticalLayoutOffset((-110).dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(
+                    text = person.name,
+                    style =
+                        MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 32.sp,
+                        ),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                PersonMetadataSection(person = person, onToggleFavorite = onToggleFavorite)
+
+                PersonSharedContentBlocks(
+                    person = person,
+                    movies = movies,
+                    shows = shows,
+                    onItemClick = onItemClick,
+                    cardWidth = cardWidth,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonSharedContentBlocks(
+    person: AfinityPersonDetail,
+    movies: List<AfinityMovie>,
+    shows: List<AfinityShow>,
+    onItemClick: (AfinityItem) -> Unit,
+    cardWidth: Dp,
+) {
+    if (person.overview.isNotBlank()) {
+        PersonOverviewSection(overview = person.overview)
+    }
+
+    if (movies.isNotEmpty()) {
+        PersonFilmographySection(
+            title = stringResource(R.string.section_movies),
+            items = movies,
+            onItemClick = onItemClick,
+            cardWidth = cardWidth,
+        )
+    }
+
+    if (shows.isNotEmpty()) {
+        PersonFilmographySection(
+            title = stringResource(R.string.section_tv_shows),
+            items = shows,
+            onItemClick = onItemClick,
+            cardWidth = cardWidth,
+        )
+    }
+}
+
+@Composable
+private fun PersonHeroSection(person: AfinityPersonDetail, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        val heroWidthDp = LocalConfiguration.current.screenWidthDp.dp
+        AsyncImage(
+            imageUrl = person.images.primaryImageUrl,
+            contentDescription = stringResource(R.string.cd_person_image_fmt, person.name),
+            blurHash = person.images.primaryBlurHash,
+            modifier =
+                Modifier.fillMaxSize()
+                    .graphicsLayer { alpha = 0.99f }
+                    .drawWithCache {
+                        val gradient =
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Black, Color.Transparent),
+                                startY = size.height * 0.75f,
+                                endY = size.height,
+                            )
+                        onDrawWithContent {
+                            drawContent()
+                            drawRect(gradient, blendMode = BlendMode.DstIn)
+                        }
+                    },
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.Center,
+            targetWidth = heroWidthDp,
+            targetHeight = heroWidthDp,
+        )
+    }
+}
+
+@Composable
+private fun PersonOverviewSection(overview: String, modifier: Modifier = Modifier) {
+    var isExpanded by remember { mutableStateOf(false) }
+    var isEllipsized by remember { mutableStateOf(false) }
+
+    val containsHtml =
+        remember(overview) {
+            overview.contains("<a ", ignoreCase = true) ||
+                overview.contains("</a>", ignoreCase = true) ||
+                overview.contains("<br", ignoreCase = true)
+        }
+
+    val linkColor = MaterialTheme.colorScheme.primary
+    val annotatedText =
+        remember(overview, linkColor) {
+            if (containsHtml) htmlToAnnotatedString(overview, linkColor) else null
+        }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.person_biography),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        @Composable
+        fun OverviewText(text: Any) {
+            val modifier = Modifier.animateContentSize()
+            val style = MaterialTheme.typography.bodyMedium
+            val color = MaterialTheme.colorScheme.onSurfaceVariant
+            val maxLines = if (isExpanded) Int.MAX_VALUE else 4
+            val overflow = if (isExpanded) TextOverflow.Visible else TextOverflow.Ellipsis
+            val lineHeight = 20.sp
+            val onTextLayout: (androidx.compose.ui.text.TextLayoutResult) -> Unit = { result ->
+                if (!isExpanded) {
+                    isEllipsized = result.hasVisualOverflow
+                }
+            }
+
+            if (text is androidx.compose.ui.text.AnnotatedString) {
+                Text(
+                    text = text,
+                    style = style,
+                    color = color,
+                    maxLines = maxLines,
+                    modifier = modifier,
+                    overflow = overflow,
+                    lineHeight = lineHeight,
+                    onTextLayout = onTextLayout,
+                )
+            } else if (text is String) {
+                Text(
+                    text = text,
+                    style = style,
+                    color = color,
+                    maxLines = maxLines,
+                    modifier = modifier,
+                    overflow = overflow,
+                    lineHeight = lineHeight,
+                    onTextLayout = onTextLayout,
+                )
+            }
+        }
+
+        if (containsHtml && annotatedText != null) {
+            OverviewText(text = annotatedText)
+        } else {
+            OverviewText(text = overview)
+        }
+
+        if (isEllipsized || isExpanded) {
+            Text(
+                text =
+                    if (isExpanded) stringResource(R.string.action_show_less)
+                    else stringResource(R.string.action_show_more),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier.clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                    ) {
+                        isExpanded = !isExpanded
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+private fun PersonFilmographySection(
+    title: String,
+    items: List<AfinityItem>,
+    onItemClick: (AfinityItem) -> Unit,
+    cardWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 0.dp),
+        ) {
+            items(items = items, key = { item -> item.id }) { item ->
+                FilmographyItemCard(
+                    item = item,
+                    onClick = { onItemClick(item) },
+                    cardWidth = cardWidth,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilmographyItemCard(
+    item: AfinityItem,
+    onClick: () -> Unit,
+    cardWidth: Dp,
+    modifier: Modifier = Modifier,
+) {
+    MediaItemCard(item = item, onClick = onClick, modifier = modifier, cardWidth = cardWidth)
+}
+
+@Composable
+private fun PersonMetadataSection(
+    person: AfinityPersonDetail,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hasBirthday = person.premiereDate != null
+    val hasDeathDate = person.endDate != null
+    val hasBirthplace = person.productionLocations.isNotEmpty()
+    val hasExternalLinks = !person.externalUrls.isNullOrEmpty()
+
+    if (hasBirthday || hasDeathDate || hasBirthplace || hasExternalLinks) {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val datePattern = stringResource(R.string.person_date_fmt)
+            val formatter =
+                remember(datePattern) { java.time.format.DateTimeFormatter.ofPattern(datePattern) }
+
+            person.premiereDate?.let { birthday ->
+                val isDeceased = person.endDate != null
+                Text(
+                    text =
+                        if (isDeceased) {
+                            stringResource(
+                                R.string.person_born_deceased_fmt,
+                                birthday.format(formatter),
+                            )
+                        } else {
+                            val age =
+                                java.time.Period.between(
+                                        birthday.toLocalDate(),
+                                        java.time.LocalDate.now(),
+                                    )
+                                    .years
+                            stringResource(
+                                R.string.person_born_fmt,
+                                birthday.format(formatter),
+                                age,
+                            )
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            person.endDate?.let { deathDate ->
+                val age =
+                    person.premiereDate?.let { birthday ->
+                        java.time.Period.between(birthday.toLocalDate(), deathDate.toLocalDate())
+                            .years
+                    }
+                Text(
+                    text =
+                        if (age != null) {
+                            stringResource(
+                                R.string.person_died_fmt,
+                                deathDate.format(formatter),
+                                age,
+                            )
+                        } else {
+                            stringResource(
+                                R.string.person_died_no_age_fmt,
+                                deathDate.format(formatter),
+                            )
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (person.productionLocations.isNotEmpty()) {
+                Text(
+                    text =
+                        stringResource(
+                            R.string.person_birthplace_fmt,
+                            person.productionLocations.first(),
+                        ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (hasExternalLinks) {
+                PersonExternalLinksSection(person = person, onToggleFavorite = onToggleFavorite)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonExternalLinksSection(
+    person: AfinityPersonDetail,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val externalUrls = person.externalUrls ?: return
+
+    Row(
+        modifier = modifier.offset(x = (-8).dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FavoriteToggleButton(isFavorite = person.favorite, onClick = onToggleFavorite)
+        VerticalDivider(
+            modifier = Modifier.height(24.dp).padding(horizontal = 4.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        externalUrls.forEach { externalUrl ->
+            val url = externalUrl.url ?: return@forEach
+            val lowerUrl = url.lowercase()
+
+            val iconRes =
+                when {
+                    "imdb" in lowerUrl -> R.drawable.ic_imdb_logo
+                    "themoviedb.org" in lowerUrl -> R.drawable.ic_tmdb
+                    "tvdb" in lowerUrl -> R.drawable.ic_tvdb
+                    "trakt" in lowerUrl -> R.drawable.ic_trakt
+                    "tvmaze" in lowerUrl -> R.drawable.ic_tvmaze
+                    else -> R.drawable.ic_link
+                }
+
+            Box(
+                modifier =
+                    Modifier.clip(CircleShape)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                                context.startActivity(intent)
+                            },
+                        )
+                        .padding(8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(id = iconRes),
+                    contentDescription =
+                        externalUrl.name ?: stringResource(R.string.cd_external_link),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.height(16.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.verticalLayoutOffset(yOffset: Dp) =
+    this.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val yOffsetPx = yOffset.roundToPx()
+
+        layout(placeable.width, placeable.height + yOffsetPx) {
+            placeable.placeRelative(0, yOffsetPx)
+        }
+    }

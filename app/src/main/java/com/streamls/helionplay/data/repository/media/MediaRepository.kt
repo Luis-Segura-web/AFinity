@@ -1,0 +1,281 @@
+package com.streamls.helionplay.data.repository.media
+
+import androidx.paging.PagingData
+import com.streamls.helionplay.data.models.GenreType
+import com.streamls.helionplay.data.models.common.CollectionType
+import com.streamls.helionplay.data.models.common.SortBy
+import com.streamls.helionplay.data.models.mdblist.MdbListRatingsResult
+import com.streamls.helionplay.data.models.media.AfinityBoxSet
+import com.streamls.helionplay.data.models.media.AfinityCollection
+import com.streamls.helionplay.data.models.media.AfinityEpisode
+import com.streamls.helionplay.data.models.media.AfinityItem
+import com.streamls.helionplay.data.models.media.AfinityMovie
+import com.streamls.helionplay.data.models.media.AfinityPersonDetail
+import com.streamls.helionplay.data.models.media.AfinitySeason
+import com.streamls.helionplay.data.models.media.AfinityShow
+import com.streamls.helionplay.data.models.media.AfinityStudio
+import com.streamls.helionplay.data.models.media.LibraryFilterOptions
+import com.streamls.helionplay.data.models.media.LibraryFilters
+import com.streamls.helionplay.data.models.omdb.OmdbApiResult
+import kotlinx.coroutines.flow.Flow
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemDtoQueryResult
+import org.jellyfin.sdk.model.api.ItemFields
+import java.util.UUID
+
+interface MediaRepository {
+
+    fun getBaseUrl(): String
+
+    val libraries: Flow<List<AfinityCollection>>
+    val latestMedia: Flow<List<AfinityItem>>
+    val continueWatching: Flow<List<AfinityItem>>
+    val nextUp: Flow<List<AfinityEpisode>>
+
+    fun getNextUpFlow(): Flow<List<AfinityEpisode>>
+
+    suspend fun invalidateContinueWatchingCache()
+
+    suspend fun invalidateLatestMediaCache()
+
+    suspend fun invalidateNextUpCache()
+
+    suspend fun invalidateAllCaches()
+
+    fun clearPlaybackCaches()
+
+    suspend fun invalidateItemCache(itemId: UUID)
+
+    suspend fun refreshItemUserData(itemId: UUID, fields: List<ItemFields>? = null): AfinityItem?
+
+    suspend fun getLibraries(): List<AfinityCollection>
+
+    suspend fun getLatestMedia(
+        parentId: UUID? = null,
+        limit: Int = 16,
+        fields: List<ItemFields>? = null,
+        groupItems: Boolean = true,
+    ): List<AfinityItem>
+
+
+    suspend fun getContinueWatching(
+        limit: Int = 16,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityItem>
+
+    suspend fun getItems(
+        parentId: UUID? = null,
+        collectionTypes: List<CollectionType> = emptyList(),
+        sortBy: SortBy = SortBy.NAME,
+        sortDescending: Boolean = false,
+        limit: Int? = null,
+        startIndex: Int = 0,
+        searchTerm: String? = null,
+        includeItemTypes: List<String> = emptyList(),
+        genres: List<String> = emptyList(),
+        years: List<Int> = emptyList(),
+        isFavorite: Boolean? = null,
+        isPlayed: Boolean? = null,
+        isLiked: Boolean? = null,
+        isResumable: Boolean? = null,
+        nameStartsWith: String? = null,
+        fields: List<ItemFields>? = null,
+        imageTypes: List<String> = emptyList(),
+        hasOverview: Boolean? = null,
+        studios: List<String> = emptyList(),
+        officialRatings: List<String> = emptyList(),
+        tags: List<String> = emptyList(),
+        videoTypes: List<String> = emptyList(),
+        seriesStatuses: List<String> = emptyList(),
+        hasSubtitles: Boolean? = null,
+        hasTrailer: Boolean? = null,
+        hasSpecialFeature: Boolean? = null,
+        hasThemeSong: Boolean? = null,
+        hasThemeVideo: Boolean? = null,
+        isHd: Boolean? = null,
+        is4k: Boolean? = null,
+        is3d: Boolean? = null,
+    ): BaseItemDtoQueryResult
+
+    suspend fun getItem(itemId: UUID, fields: List<ItemFields>? = null): BaseItemDto?
+
+    suspend fun getItemById(itemId: UUID): AfinityItem?
+
+    suspend fun getItemsByIds(ids: List<UUID>, fields: List<ItemFields>? = null): List<AfinityItem>
+
+    suspend fun getIntros(itemId: UUID): List<AfinityItem>
+
+    suspend fun getAdditionalParts(itemId: UUID): List<AfinityItem>
+
+    suspend fun getSimilarItems(
+        itemId: UUID,
+        limit: Int = 12,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityItem>
+
+    suspend fun getMovies(
+        parentId: UUID? = null,
+        sortBy: SortBy = SortBy.NAME,
+        sortDescending: Boolean = false,
+        limit: Int? = null,
+        startIndex: Int = 0,
+        searchTerm: String? = null,
+        isPlayed: Boolean? = null,
+        isFavorite: Boolean? = null,
+        isLiked: Boolean? = null,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityMovie>
+
+    suspend fun getMoviesByGenre(
+        genre: String,
+        parentId: UUID? = null,
+        limit: Int = 20,
+        shuffle: Boolean = true,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityMovie>
+
+    suspend fun getShowsByGenre(
+        genre: String,
+        parentId: UUID? = null,
+        limit: Int = 20,
+        shuffle: Boolean = true,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityShow>
+
+    suspend fun getShows(
+        parentId: UUID? = null,
+        sortBy: SortBy = SortBy.NAME,
+        sortDescending: Boolean = false,
+        limit: Int? = null,
+        startIndex: Int = 0,
+        searchTerm: String? = null,
+        isPlayed: Boolean? = null,
+        isFavorite: Boolean? = null,
+        isLiked: Boolean? = null,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityShow>
+
+    suspend fun getSeasons(seriesId: UUID, fields: List<ItemFields>? = null): List<AfinitySeason>
+
+    suspend fun getEpisodes(
+        seasonId: UUID,
+        seriesId: UUID? = null,
+        fields: List<ItemFields>? = null,
+        startIndex: Int = 0,
+        limit: Int? = null,
+    ): List<AfinityEpisode>
+
+    suspend fun getFavoriteShows(fields: List<ItemFields>? = null): List<AfinityShow>
+
+    suspend fun getFavoriteMovies(fields: List<ItemFields>? = null): List<AfinityMovie>
+
+    suspend fun getFavoriteEpisodes(fields: List<ItemFields>? = null): List<AfinityEpisode>
+
+    suspend fun getFavoriteSeasons(fields: List<ItemFields>? = null): List<AfinitySeason>
+
+    suspend fun getFavoriteBoxSets(fields: List<ItemFields>? = null): List<AfinityBoxSet>
+
+    suspend fun getFavoritePeople(fields: List<ItemFields>? = null): List<AfinityPersonDetail>
+
+    suspend fun getGenres(
+        parentId: UUID? = null,
+        limit: Int? = null,
+        includeItemTypes: List<String> = emptyList(),
+    ): List<String>
+
+    suspend fun getStudios(
+        parentId: UUID? = null,
+        limit: Int? = null,
+        includeItemTypes: List<String> = emptyList(),
+    ): List<AfinityStudio>
+
+    suspend fun getNextUp(
+        seriesId: UUID? = null,
+        limit: Int = 16,
+        fields: List<ItemFields>? = null,
+        enableResumable: Boolean = false,
+    ): List<AfinityEpisode>
+
+    suspend fun getUpcomingEpisodes(
+        limit: Int = 24,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityEpisode>
+
+    suspend fun getSpecialFeatures(itemId: UUID, userId: UUID): List<AfinityItem>
+
+    suspend fun getTrickplayData(itemId: UUID, width: Int, index: Int): ByteArray?
+
+    suspend fun searchItems(
+        query: String,
+        limit: Int = 50,
+        includeItemTypes: List<String> = emptyList(),
+        fields: List<ItemFields>? = null,
+    ): List<AfinityItem>
+
+    suspend fun getPerson(personId: UUID): AfinityPersonDetail?
+
+    suspend fun getPersonItems(
+        personId: UUID,
+        includeItemTypes: List<String> = emptyList(),
+        fields: List<ItemFields>? = null,
+        personTypes: List<String> = emptyList(),
+    ): List<AfinityItem>
+
+    suspend fun getSimilarMovies(
+        movieId: UUID,
+        limit: Int = 32,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityMovie>
+
+    suspend fun getBoxSetsContaining(
+        itemId: UUID,
+        fields: List<ItemFields>? = null,
+    ): List<AfinityBoxSet>
+
+    suspend fun ensureBoxSetCacheBuilt()
+
+    suspend fun getBoxSetsForSpotlight(
+        minChildCount: Int = 3,
+        maxBoxSets: Int = 15,
+    ): List<Pair<AfinityBoxSet, List<AfinityItem>>>
+
+    fun getItemsPaging(
+        parentId: UUID?,
+        libraryType: CollectionType,
+        sortBy: SortBy,
+        sortDescending: Boolean,
+        filters: LibraryFilters,
+        nameStartsWith: String? = null,
+        fields: List<ItemFields>? = null,
+        studioName: String? = null,
+    ): Flow<PagingData<AfinityItem>>
+
+    suspend fun getFilterOptions(
+        parentId: UUID?,
+        libraryType: CollectionType,
+    ): LibraryFilterOptions
+
+    fun getLibrariesFlow(): Flow<List<AfinityCollection>>
+
+    fun getLatestMediaFlow(parentId: UUID? = null): Flow<List<AfinityItem>>
+
+    fun getContinueWatchingFlow(): Flow<List<AfinityItem>>
+
+    suspend fun getMdbListRatings(tmdbId: String, isMovie: Boolean): MdbListRatingsResult
+
+    suspend fun getOmdbDetails(imdbId: String): OmdbApiResult?
+
+    suspend fun getEpisodeToPlay(seriesId: UUID): AfinityEpisode?
+
+    suspend fun getEpisodeToPlayForSeason(seasonId: UUID, seriesId: UUID): AfinityEpisode?
+
+    suspend fun getSeriesNextEpisode(seriesId: UUID): AfinityEpisode?
+
+    suspend fun getTopRatedByGenre(
+        genre: String,
+        type: GenreType,
+        limit: Int = 10,
+    ): List<AfinityItem>
+
+    suspend fun getTopRatedByStudio(studioName: String, limit: Int = 10): List<AfinityItem>
+}

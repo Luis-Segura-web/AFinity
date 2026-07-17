@@ -1,0 +1,12 @@
+package com.streamls.helionplay.data.models.server
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "servers")
+data class Server(
+    @PrimaryKey val id: String,
+    val name: String,
+    val version: String? = null,
+    val address: String,
+)

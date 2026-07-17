@@ -24,6 +24,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "AFinity"
+rootProject.name = "HeliONPlay"
 
 include(":app")

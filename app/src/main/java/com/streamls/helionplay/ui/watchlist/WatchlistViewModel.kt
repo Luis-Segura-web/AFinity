@@ -1,0 +1,207 @@
+package com.streamls.helionplay.ui.watchlist
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.streamls.helionplay.data.manager.AdminChangeBroadcaster
+import com.streamls.helionplay.data.manager.MediaChangeManager
+import com.streamls.helionplay.data.models.download.DownloadInfo
+import com.streamls.helionplay.data.models.media.AfinityBoxSet
+import com.streamls.helionplay.data.models.media.AfinityEpisode
+import com.streamls.helionplay.data.models.media.AfinityItem
+import com.streamls.helionplay.data.models.media.AfinityMovie
+import com.streamls.helionplay.data.models.media.AfinitySeason
+import com.streamls.helionplay.data.models.media.AfinityShow
+import com.streamls.helionplay.data.models.media.toAfinityEpisode
+import com.streamls.helionplay.data.repository.AppDataRepository
+import com.streamls.helionplay.data.repository.FieldSets
+import com.streamls.helionplay.data.repository.PreferencesRepository
+import com.streamls.helionplay.data.repository.download.DownloadRepository
+import com.streamls.helionplay.data.repository.media.MediaRepository
+import com.streamls.helionplay.data.repository.userdata.UserDataRepository
+import com.streamls.helionplay.data.repository.watchlist.WatchlistRepository
+import com.streamls.helionplay.ui.item.delegates.ItemUserDataDelegate
+import com.streamls.helionplay.util.NetworkConnectivityMonitor
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import javax.inject.Inject
+
+@OptIn(FlowPreview::class)
+@HiltViewModel
+class WatchlistViewModel
+@Inject
+constructor(
+    private val watchlistRepository: WatchlistRepository,
+    private val userDataRepository: UserDataRepository,
+    private val downloadRepository: DownloadRepository,
+    private val appDataRepository: AppDataRepository,
+    private val mediaRepository: MediaRepository,
+    private val adminChangeBroadcaster: AdminChangeBroadcaster,
+    private val mediaChangeManager: MediaChangeManager,
+    private val itemUserDataDelegate: ItemUserDataDelegate,
+    private val preferencesRepository: PreferencesRepository,
+    private val networkMonitor: NetworkConnectivityMonitor,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(WatchlistUiState())
+    private var lastWatchlistLoadedAt = 0L
+
+    val canDownload: StateFlow<Boolean> =
+        preferencesRepository
+            .getDownloadWifiOnlyFlow()
+            .combine(networkMonitor.isOnWifiFlow) { wifiOnly, onWifi -> !wifiOnly || onWifi }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+    val uiState: StateFlow<WatchlistUiState> = _uiState.asStateFlow()
+
+    private val _selectedEpisode = MutableStateFlow<AfinityEpisode?>(null)
+    val selectedEpisode: StateFlow<AfinityEpisode?> = _selectedEpisode.asStateFlow()
+
+    private val _isLoadingEpisode = MutableStateFlow(false)
+    val isLoadingEpisode: StateFlow<Boolean> = _isLoadingEpisode.asStateFlow()
+
+    private val _selectedEpisodeWatchlistStatus = MutableStateFlow(false)
+    val selectedEpisodeWatchlistStatus: StateFlow<Boolean> =
+        _selectedEpisodeWatchlistStatus.asStateFlow()
+
+    private val _selectedEpisodeDownloadInfo = MutableStateFlow<DownloadInfo?>(null)
+    val selectedEpisodeDownloadInfo: StateFlow<DownloadInfo?> =
+        _selectedEpisodeDownloadInfo.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            adminChangeBroadcaster.itemChanged.collect { loadWatchlist() }
+        }
+
+        viewModelScope.launch {
+            appDataRepository.watchlistData.collect { data ->
+                _uiState.value =
+                    WatchlistUiState(
+                        boxSets = data.boxSets,
+                        movies = data.movies,
+                        shows = data.shows,
+                        seasons = data.seasons,
+                        episodes = data.episodes,
+                        isLoading = false,
+                        error = null,
+                    )
+                lastWatchlistLoadedAt = System.currentTimeMillis()
+            }
+        }
+    }
+
+    fun onScreenResumed() {
+        if (appDataRepository.lastUserDataChangedAt.value > lastWatchlistLoadedAt) {
+            viewModelScope.launch {
+                appDataRepository.reloadWatchlist()
+                lastWatchlistLoadedAt = System.currentTimeMillis()
+            }
+        }
+    }
+
+    fun loadWatchlist() {
+        viewModelScope.launch {
+            val currentData = _uiState.value
+            val hasData =
+                currentData.movies.isNotEmpty() ||
+                    currentData.shows.isNotEmpty() ||
+                    currentData.episodes.isNotEmpty() ||
+                    currentData.boxSets.isNotEmpty()
+            if (!hasData) {
+                appDataRepository.reloadWatchlist()
+            }
+        }
+    }
+
+    fun onItemClick(item: AfinityItem) {
+        Timber.d("Watchlist item clicked: ${item.name} (${item.id})")
+    }
+
+    fun selectEpisode(episode: AfinityEpisode) {
+        viewModelScope.launch {
+            try {
+                _isLoadingEpisode.value = true
+
+                val fullEpisode =
+                    mediaRepository
+                        .getItem(episode.id, fields = FieldSets.ITEM_DETAIL)
+                        ?.toAfinityEpisode(mediaRepository.getBaseUrl(), null)
+
+                _selectedEpisode.value = fullEpisode ?: episode
+
+                val isInWatchlist = watchlistRepository.isInWatchlist(episode.id)
+                _selectedEpisodeWatchlistStatus.value = isInWatchlist
+
+                val episodeDownload = downloadRepository.getDownloadByItemId(episode.id)
+                _selectedEpisodeDownloadInfo.value = episodeDownload
+
+                _isLoadingEpisode.value = false
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to load full episode details")
+                _selectedEpisode.value = episode
+                _isLoadingEpisode.value = false
+            }
+        }
+    }
+
+    fun clearSelectedEpisode() {
+        _selectedEpisode.value = null
+        _selectedEpisodeWatchlistStatus.value = false
+        _selectedEpisodeDownloadInfo.value = null
+    }
+
+    fun toggleEpisodeFavorite(episode: AfinityEpisode) {
+        itemUserDataDelegate.toggleEpisodeFavorite(viewModelScope, episode) {
+            _selectedEpisode.value = episode.copy(favorite = !episode.favorite)
+        }
+    }
+
+    fun toggleEpisodeWatchlist(episode: AfinityEpisode) {
+        val isLiked = _selectedEpisodeWatchlistStatus.value
+        itemUserDataDelegate.toggleWatchlist(
+            scope = viewModelScope,
+            item = episode,
+            updateOptimisticUI = {
+                _selectedEpisodeWatchlistStatus.value = !isLiked
+                _selectedEpisode.value = _selectedEpisode.value?.copy(liked = !isLiked)
+            },
+            revertUI = {
+                _selectedEpisodeWatchlistStatus.value = isLiked
+                _selectedEpisode.value = _selectedEpisode.value?.copy(liked = isLiked)
+            },
+        )
+    }
+
+    fun toggleEpisodeWatched(episode: AfinityEpisode) {
+        viewModelScope.launch {
+            val isNowPlayed = !episode.played
+            _selectedEpisode.value = episode.copy(played = isNowPlayed, playbackPositionTicks = 0)
+            val success =
+                if (episode.played) {
+                    userDataRepository.markUnwatched(episode.id)
+                } else {
+                    userDataRepository.markWatched(episode.id)
+                }
+            if (!success) {
+                _selectedEpisode.value = episode
+            }
+        }
+    }
+}
+
+data class WatchlistUiState(
+    val boxSets: List<AfinityBoxSet> = emptyList(),
+    val movies: List<AfinityMovie> = emptyList(),
+    val shows: List<AfinityShow> = emptyList(),
+    val seasons: List<AfinitySeason> = emptyList(),
+    val episodes: List<AfinityEpisode> = emptyList(),
+    val isLoading: Boolean = false,
+    val error: String? = null,
+    val userProfileImageUrl: String? = null,
+)

@@ -1,0 +1,54 @@
+package com.streamls.helionplay.data.repository.livetv
+
+import com.streamls.helionplay.data.models.livetv.AfinityChannel
+import com.streamls.helionplay.data.models.livetv.AfinityProgram
+import com.streamls.helionplay.data.models.livetv.ChannelType
+import com.streamls.helionplay.data.models.livetv.LiveTvPlaybackInfo
+import java.time.LocalDateTime
+import java.util.UUID
+
+interface LiveTvRepository {
+
+    suspend fun getChannels(
+        type: ChannelType? = null,
+        isFavorite: Boolean? = null,
+        isMovie: Boolean? = null,
+        isSeries: Boolean? = null,
+        isNews: Boolean? = null,
+        isKids: Boolean? = null,
+        isSports: Boolean? = null,
+        limit: Int? = null,
+    ): List<AfinityChannel>
+
+    suspend fun getChannel(channelId: UUID): AfinityChannel?
+
+    suspend fun getPrograms(
+        channelIds: List<UUID>? = null,
+        minStartDate: LocalDateTime? = null,
+        maxStartDate: LocalDateTime? = null,
+        minEndDate: LocalDateTime? = null,
+        maxEndDate: LocalDateTime? = null,
+        hasAired: Boolean? = null,
+        isMovie: Boolean? = null,
+        isSeries: Boolean? = null,
+        isNews: Boolean? = null,
+        isKids: Boolean? = null,
+        isSports: Boolean? = null,
+        limit: Int? = null,
+    ): List<AfinityProgram>
+
+    suspend fun getCurrentProgram(channelId: UUID): AfinityProgram?
+
+    suspend fun getRecommendedPrograms(
+        isAiring: Boolean = true,
+        limit: Int = 20,
+    ): List<AfinityProgram>
+
+    suspend fun getChannelPlaybackInfo(channelId: UUID): LiveTvPlaybackInfo?
+
+    suspend fun getChannelStreamUrl(channelId: UUID): String?
+
+    suspend fun toggleChannelFavorite(channelId: UUID): Boolean
+
+    suspend fun hasLiveTvAccess(): Boolean
+}

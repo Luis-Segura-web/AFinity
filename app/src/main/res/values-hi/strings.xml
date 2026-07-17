@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">जेलीफिन द्वारा संचालित</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">प्रमाणित किया जा रहा है...</string>
     <string name="loading_phase_offline">तैयार (ऑफ़लाइन मोड)</string>
@@ -9,7 +9,7 @@
     <string name="loading_phase_processing">लाइब्रेरीज़ संसाधित हो रही हैं...</string>
     <string name="loading_phase_finalizing">होम स्क्रीन को अंतिम रूप दिया जा रहा है...</string>
     <string name="loading_phase_ready">तैयार!</string>
-    <string name="app_name" translatable="false">AFinity</string>
+    <string name="app_name" translatable="false">HeliONPlay</string>
     <string name="login_connect_to_jellyfin">जेलीफिन से कनेक्ट करें</string>
     <string name="login_welcome_back">वापसी पर स्वागत है</string>
     <string name="login_saved_servers">सहेजे गए सर्वर</string>
@@ -567,7 +567,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">डिस्कनेक्ट करने से आपका ऑडियोबुकशेल्फ़ कॉन्फ़िगरेशन हट जाएगा. आप किसी भी समय पुनः कनेक्ट कर सकते हैं.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">ऑडियोबुकशेल्फ़ से डिस्कनेक्ट करने में विफल: %1$s</string>
     <string name="notification_permission_title">सूचनाएं सक्षम करें</string>
-    <string name="notification_permission_message">ऑडियोबुक या पॉडकास्ट चलाने के दौरान आपके नोटिफिकेशन पैनल और लॉक स्क्रीन में मीडिया प्लेयर दिखाने के लिए AFinity को नोटिफिकेशन अनुमति की आवश्यकता होती है।\n\nयदि आप बाद में अपना मन बदलते हैं, तो आप इसे ऐप जानकारी → अनुमतियाँ → अधिसूचनाओं से मैन्युअल रूप से सक्षम कर सकते हैं।</string>
+    <string name="notification_permission_message">ऑडियोबुक या पॉडकास्ट चलाने के दौरान आपके नोटिफिकेशन पैनल और लॉक स्क्रीन में मीडिया प्लेयर दिखाने के लिए HeliONPlay को नोटिफिकेशन अनुमति की आवश्यकता होती है।\n\nयदि आप बाद में अपना मन बदलते हैं, तो आप इसे ऐप जानकारी → अनुमतियाँ → अधिसूचनाओं से मैन्युअल रूप से सक्षम कर सकते हैं।</string>
     <string name="notification_permission_yes">अनुमति दें</string>
     <string name="notification_permission_no">जी नहीं, धन्यवाद</string>
     <string name="pref_downloads">डाउनलोड</string>

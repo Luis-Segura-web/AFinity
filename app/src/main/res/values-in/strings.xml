@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Didukung oleh Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">Mengautentikasi...</string>
     <string name="loading_phase_offline">Siap (Mode Luring)</string>
@@ -238,7 +238,7 @@
     <string name="track_none">Tidak ada</string>
     <string name="track_number_fmt">Trek %1$d</string>
     <string name="audio_channel_fmt">(%1$dch)</string>
-    <string name="playback_channel_name">Pemutaran Buku Audio AFinity</string>
+    <string name="playback_channel_name">Pemutaran Buku Audio HeliONPlay</string>
     <string name="cd_logo">Logo</string>
     <string name="cd_series_logo">Logo Serial</string>
     <string name="cd_back">Kembali</string>
@@ -580,7 +580,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">Memutuskan koneksi akan menghapus konfigurasi Audiobookshelf Anda. Anda dapat menghubungkan kembali kapan saja.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Gagal memutuskan koneksi dari Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Aktifkan Notifikasi</string>
-    <string name="notification_permission_message">AFinity menggunakan notifikasi untuk kontrol pemutaran musik dan audiobook (layar kunci dan panel notifikasi) serta untuk memberi tahu Anda saat pembaruan aplikasi tersedia.\n\nJika nanti Anda berubah pikiran, Anda dapat mengaktifkannya dari Info Aplikasi → Izin → Notifikasi.</string>
+    <string name="notification_permission_message">HeliONPlay menggunakan notifikasi untuk kontrol pemutaran musik dan audiobook (layar kunci dan panel notifikasi) serta untuk memberi tahu Anda saat pembaruan aplikasi tersedia.\n\nJika nanti Anda berubah pikiran, Anda dapat mengaktifkannya dari Info Aplikasi → Izin → Notifikasi.</string>
     <string name="notification_permission_yes">Izinkan</string>
     <string name="notification_permission_no">Tidak, Terima Kasih</string>
     <string name="pref_downloads">Unduhan</string>
@@ -1011,7 +1011,7 @@
     <string name="error_quickconnect_failed_fmt">Otorisasi gagal: %1$s</string>
     <string name="pref_omdb_api_key_title">Kunci API OMDb</string>
     <string name="pref_omdb_config_title">Konfigurasi OMDb</string>
-    <string name="music_playback_channel_name">Pemutaran Musik AFinity</string>
+    <string name="music_playback_channel_name">Pemutaran Musik HeliONPlay</string>
     <string name="pref_max_concurrent_downloads">Maksimum unduhan paralel</string>
     <string name="build_nightly">Build Nightly</string>
     <string name="media_route_menu_title">Cast</string>
@@ -1124,7 +1124,7 @@
     <string name="connection_label_remote">Jarak jauh</string>
     <string name="connection_label_offline">Offline</string>
     <string name="drawer_admin_badge">Admin</string>
-    <string name="drawer_app_version">AFinity v%1$s</string>
+    <string name="drawer_app_version">HeliONPlay v%1$s</string>
     <string name="chapter_number_fmt">Bab %1$d</string>
     <string name="sort_option_popularity">Popularitas</string>
     <string name="sort_option_rating">Rating</string>

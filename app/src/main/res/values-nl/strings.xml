@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Mogelijk gemaakt door Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">Authenticeren...</string>
     <string name="loading_phase_offline">Klaar (offlinemodus)</string>
@@ -9,7 +9,7 @@
     <string name="loading_phase_processing">Bibliotheken verwerken...</string>
     <string name="loading_phase_finalizing">Startscherm voltooien...</string>
     <string name="loading_phase_ready">Klaar!</string>
-    <string name="app_name" translatable="false">AFinity</string>
+    <string name="app_name" translatable="false">HeliONPlay</string>
     <string name="login_connect_to_jellyfin">Maak verbinding met Jellyfin</string>
     <string name="login_welcome_back">Welkom terug</string>
     <string name="login_saved_servers">Opgeslagen servers</string>
@@ -235,7 +235,7 @@
     <string name="track_none">Geen</string>
     <string name="track_number_fmt">Spoor %1$d</string>
     <string name="audio_channel_fmt">(%1$dch)</string>
-    <string name="playback_channel_name">AFinity audioboek afspelen</string>
+    <string name="playback_channel_name">HeliONPlay audioboek afspelen</string>
     <string name="cd_logo">Logo</string>
     <string name="cd_series_logo">Serie-logo</string>
     <string name="cd_back">Rug</string>
@@ -567,7 +567,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">Als u de verbinding verbreekt, wordt uw Audiobookshelf-configuratie verwijderd. U kunt op elk gewenst moment opnieuw verbinding maken.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Kan de verbinding met Audiobookshelf niet verbreken: %1$s</string>
     <string name="notification_permission_title">Meldingen inschakelen</string>
-    <string name="notification_permission_message">AFinity heeft toestemming voor meldingen nodig om de mediaspeler in uw meldingenpaneel en vergrendelscherm weer te geven tijdens het afspelen van audioboeken of podcasts.\n\nAls u later van gedachten verandert, kunt u dit handmatig inschakelen via App-info → Toestemmingen → Meldingen.</string>
+    <string name="notification_permission_message">HeliONPlay heeft toestemming voor meldingen nodig om de mediaspeler in uw meldingenpaneel en vergrendelscherm weer te geven tijdens het afspelen van audioboeken of podcasts.\n\nAls u later van gedachten verandert, kunt u dit handmatig inschakelen via App-info → Toestemmingen → Meldingen.</string>
     <string name="notification_permission_yes">Toestaan</string>
     <string name="notification_permission_no">Nee bedankt</string>
     <string name="pref_downloads">Downloads</string>
@@ -688,7 +688,7 @@
     <string name="storage_unavailable_volume">Niet beschikbare opslag</string>
     <string name="storage_unavailable_badge">Niet beschikbaar</string>
     <string name="storage_unavailable_used_fmt">%1$s gebruikt • opslag niet aangesloten</string>
-    <string name="music_playback_channel_name">AFinity Muziek Speler</string>
+    <string name="music_playback_channel_name">HeliONPlay Muziek Speler</string>
     <string name="download_unavailable_label">Niet beschikbaar - %1$s verwijderd</string>
     <string name="download_unavailable_indicator">Gedownload - opslag niet beschikbaar</string>
     <string name="download_unavailable_delete_title">Opslag niet beschikbaar</string>

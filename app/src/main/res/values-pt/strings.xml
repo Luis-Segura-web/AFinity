@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Desenvolvido por Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_status_authenticating">A autenticar...</string>
     <string name="loading_phase_offline">Pronto (modo offline)</string>
     <string name="loading_phase_connecting">Conectando ao servidor...</string>
@@ -229,7 +229,7 @@
     <string name="track_none">Nenhum</string>
     <string name="track_number_fmt">Acompanhar %1$d</string>
     <string name="audio_channel_fmt">(%1$dch)</string>
-    <string name="playback_channel_name">Reprodução de audiolivro AFinity</string>
+    <string name="playback_channel_name">Reprodução de audiolivro HeliONPlay</string>
     <string name="cd_logo">Logotipo</string>
     <string name="cd_series_logo">Logotipo da série</string>
     <string name="cd_back">Voltar</string>
@@ -559,7 +559,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">A desconexão removerá a configuração do Audiobookshelf. Pode reconectar a qualquer momento.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Falha ao desconectar do Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Ativar notificações</string>
-    <string name="notification_permission_message">AFinity precisa de permissão de notificação para mostrar o media player no seu painel de notificações e ecrã de bloqueio enquanto reproduz audiolivros ou podcasts.\n\nSe mudar de ideia mais tarde, poderá ativá-lo manualmente em Informações da app → Permissões → Notificações.</string>
+    <string name="notification_permission_message">HeliONPlay precisa de permissão de notificação para mostrar o media player no seu painel de notificações e ecrã de bloqueio enquanto reproduz audiolivros ou podcasts.\n\nSe mudar de ideia mais tarde, poderá ativá-lo manualmente em Informações da app → Permissões → Notificações.</string>
     <string name="notification_permission_yes">Permitir</string>
     <string name="notification_permission_no">Não, obrigado</string>
     <string name="pref_downloads">Transferências</string>

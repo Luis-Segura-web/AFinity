@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Bygger på Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">Autentiserar...</string>
     <string name="loading_phase_offline">Redo (Offline Läge)</string>
@@ -243,7 +243,7 @@
     <string name="track_none">Inget</string>
     <string name="track_number_fmt">Spår %1$d</string>
     <string name="audio_channel_fmt">(%1$d kan.)</string>
-    <string name="playback_channel_name">AFinity-ljudboksuppspelning</string>
+    <string name="playback_channel_name">HeliONPlay-ljudboksuppspelning</string>
     <string name="cd_logo">Logotyp</string>
     <string name="cd_series_logo">Serielogotyp</string>
     <string name="cd_back">Tillbaka</string>
@@ -590,7 +590,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">Om du kopplar från tas Audiobookshelf-inställningarna bort. Du kan ansluta igen när som helst.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Kunde inte koppla från Audiobookshelf: %1$s</string>
     <string name="notification_permission_title">Aktivera aviseringar</string>
-    <string name="notification_permission_message">AFinity behöver aviseringsbehörighet för att visa mediaspelaren i aviseringspanelen och på låsskärmen när ljudböcker eller poddar spelas. Om du ändrar dig senare kan du aktivera det via Appinfo → Behörigheter → Aviseringar.</string>
+    <string name="notification_permission_message">HeliONPlay behöver aviseringsbehörighet för att visa mediaspelaren i aviseringspanelen och på låsskärmen när ljudböcker eller poddar spelas. Om du ändrar dig senare kan du aktivera det via Appinfo → Behörigheter → Aviseringar.</string>
     <string name="notification_permission_yes">Tillåt</string>
     <string name="notification_permission_no">Nej tack</string>
     <string name="pref_downloads">Nedladdningar</string>

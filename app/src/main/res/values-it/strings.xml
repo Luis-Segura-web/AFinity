@@ -74,7 +74,7 @@
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="login_btn_sign_in">Registrazione</string>
     <string name="login_method_jellyfin">Jellyfin Account</string>
-    <string name="splash_powered_by">Powered By Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="home_episode_count_fmt">%1$d EP</string>
     <string name="cd_rotten_tomatoes">Rotten Tomatoes</string>
     <string name="favorites_empty_title">Ancora Nessun Preferito</string>
@@ -328,7 +328,7 @@
     <string name="livetv_cat_on_now">Adesso</string>
     <string name="livetv_empty_letter_fmt">Nessun canale che inizia con \'%1$s\'</string>
     <string name="player_error_title">Errore di riproduzione</string>
-    <string name="playback_channel_name">AFinity Riproduzione Audiolibri</string>
+    <string name="playback_channel_name">HeliONPlay Riproduzione Audiolibri</string>
     <string name="cd_enter_pip">Accedi alla modalità Picture-in-Picture</string>
     <string name="cd_speed">Velocità di Riproduzione</string>
     <string name="cd_aspect_ratio">Proporzioni</string>
@@ -422,7 +422,7 @@
     <string name="pref_group_pip">Picture-in-Picture</string>
     <string name="music_tab_albums">Albums</string>
     <string name="play_error_missing_source">Nessun elemento riproducibile trovato sul server</string>
-    <string name="music_playback_channel_name">AFinity Riproduttore Musicale</string>
+    <string name="music_playback_channel_name">HeliONPlay Riproduttore Musicale</string>
     <string name="media_type_media">Media</string>
     <string name="media_type_unknown">SCONOSCIUTO</string>
     <string name="cd_request_add">Richiesta</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Powered by Jellyfin</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">Authentifiziere...</string>
     <string name="loading_phase_offline">Bereit (Offline-Modus)</string>
@@ -451,7 +451,7 @@
     <string name="cd_screen_rotation">Bildschirmdrehung</string>
     <string name="audio_channel_fmt">(%1$dch)</string>
     <string name="person_born_deceased_fmt">Geburtstag: %1$s</string>
-    <string name="playback_channel_name">AFinity Hörbuch-Wiedergabe</string>
+    <string name="playback_channel_name">HeliONPlay Hörbuch-Wiedergabe</string>
     <string name="error_load_live_channel">Laden des Live-Kanals fehlgeschlagen.</string>
     <string name="skip_recap">Zusammenfassung überspringen</string>
     <string name="error_get_stream_url">Abfragen der Stream-URL fehlgeschlagen</string>
@@ -531,7 +531,7 @@
     <string name="dialog_disconnect_audiobookshelf_title">Verbindung zur Hörbuch-Bibliothek trennen</string>
     <string name="dialog_disconnect_audiobookshelf_message">Das Trennen der Verbindung entfernt die Konfiguration deiner Hörbuch-Bibliothek. Du kannst dich jederzeit neu verbinden.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Fehler beim Trennen der Verbindung von der Hörbuch-Bibliothek: %1$s</string>
-    <string name="notification_permission_message">AFinity braucht Berechtigungen zum zeigen von Benachrichtigungen, um den Media-Player in der Benachrichtigungsleiste und auf dem Sperrbildschirm anzeigen zu können, während du Hörbücher oder Podcasts hörst.\n\nSolltest du die Berechtigungen später doch erteilen wollen, kannst du das über die App-Einstellungen -&gt; Berechtigungen -&gt; Benachrichtigungen tun.</string>
+    <string name="notification_permission_message">HeliONPlay braucht Berechtigungen zum zeigen von Benachrichtigungen, um den Media-Player in der Benachrichtigungsleiste und auf dem Sperrbildschirm anzeigen zu können, während du Hörbücher oder Podcasts hörst.\n\nSolltest du die Berechtigungen später doch erteilen wollen, kannst du das über die App-Einstellungen -&gt; Berechtigungen -&gt; Benachrichtigungen tun.</string>
     <string name="pref_playback_summary">Wiedergabeverhalten und -qualität</string>
     <string name="build_debug">Debug-Build</string>
     <string name="build_release">Release-Build</string>
@@ -879,7 +879,7 @@
     <string name="connection_label_local">Lokal</string>
     <string name="connection_label_offline">Offline</string>
     <string name="drawer_admin_badge">Admin</string>
-    <string name="drawer_app_version">AFinity v%1$s</string>
+    <string name="drawer_app_version">HeliONPlay v%1$s</string>
     <string name="chapter_number_fmt">Kapitel %1$d</string>
     <string name="episode_upcoming">DEMNÄCHST</string>
     <string name="episode_missing">FEHLT</string>

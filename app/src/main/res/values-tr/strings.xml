@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="splash_powered_by">Jellyfin altyapısıyla yapılmıştır</string>
+    <string name="splash_powered_by">HeliONPlay IPTV</string>
     <string name="splash_progress_fmt">%1$d%%</string>
     <string name="splash_status_authenticating">Doğrulanıyor...</string>
     <string name="loading_phase_offline">Hazır (çevrimdışı modu)</string>
@@ -244,7 +244,7 @@
     <string name="track_none">Hiçbiri</string>
     <string name="track_number_fmt">Parça %1$d</string>
     <string name="audio_channel_fmt">(%1$dparça)</string>
-    <string name="playback_channel_name">Afinity sesli kitap oynatma</string>
+    <string name="playback_channel_name">HeliONPlay sesli kitap oynatma</string>
     <string name="cd_logo">Logo</string>
     <string name="cd_series_logo">Dizi logosu</string>
     <string name="cd_back">Geri</string>
@@ -592,7 +592,7 @@
     <string name="dialog_disconnect_audiobookshelf_message">Bağlantıyı kesmek, Sesli Kitaplık yapılandırmanızı silecektir. İstediğiniz zaman yeniden bağlanabilirsiniz.</string>
     <string name="error_audiobookshelf_logout_failed_fmt">Audiobookshelf bağlantısından kopma başarısız oldu: %1$s</string>
     <string name="notification_permission_title">Bildirimleri Aç</string>
-    <string name="notification_permission_message">AFinity, sesli kitap veya podcast oynatırken medya oynatıcısını bildirim panelinizde ve kilit ekranınızda göstermek için bildirim iznine ihtiyaç duyar.\n\nDaha sonra fikrinizi değiştirirseniz, bunu Uygulama Bilgileri → İzinler → Bildirimler bölümünden manuel olarak etkinleştirebilirsiniz.</string>
+    <string name="notification_permission_message">HeliONPlay, sesli kitap veya podcast oynatırken medya oynatıcısını bildirim panelinizde ve kilit ekranınızda göstermek için bildirim iznine ihtiyaç duyar.\n\nDaha sonra fikrinizi değiştirirseniz, bunu Uygulama Bilgileri → İzinler → Bildirimler bölümünden manuel olarak etkinleştirebilirsiniz.</string>
     <string name="notification_permission_yes">İzin Ver</string>
     <string name="notification_permission_no">Hayır, teşekkürler</string>
     <string name="pref_downloads">İndirmeler</string>

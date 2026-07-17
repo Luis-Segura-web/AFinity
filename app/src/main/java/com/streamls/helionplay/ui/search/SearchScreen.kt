@@ -1,0 +1,1697 @@
+@file:androidx.annotation.OptIn(UnstableApi::class)
+
+package com.streamls.helionplay.ui.search
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.text.HtmlCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.util.UnstableApi
+import com.streamls.helionplay.R
+import com.streamls.helionplay.data.models.audiobookshelf.LibraryItem
+import com.streamls.helionplay.data.models.audiobookshelf.coverUrl
+import com.streamls.helionplay.data.models.common.CollectionType
+import com.streamls.helionplay.data.models.extensions.primaryBlurHash
+import com.streamls.helionplay.data.models.extensions.primaryImageUrl
+import com.streamls.helionplay.data.models.jellyseerr.MediaStatus
+import com.streamls.helionplay.data.models.jellyseerr.MediaType
+import com.streamls.helionplay.data.models.jellyseerr.Permissions
+import com.streamls.helionplay.data.models.jellyseerr.SearchResultItem
+import com.streamls.helionplay.data.models.jellyseerr.hasPermission
+import com.streamls.helionplay.data.models.media.AfinityBoxSet
+import com.streamls.helionplay.data.models.media.AfinityCollection
+import com.streamls.helionplay.data.models.media.AfinityEpisode
+import com.streamls.helionplay.data.models.media.AfinityItem
+import com.streamls.helionplay.data.models.media.AfinityMovie
+import com.streamls.helionplay.data.models.media.AfinityShow
+import com.streamls.helionplay.data.models.music.AfinityTrack
+import com.streamls.helionplay.data.models.music.MusicSearchResults
+import com.streamls.helionplay.navigation.LocalPlayerOffset
+import com.streamls.helionplay.navigation.LocalShowRatings
+import com.streamls.helionplay.ui.components.AsyncImage
+import com.streamls.helionplay.ui.components.EpisodeOverlayHandler
+import com.streamls.helionplay.ui.components.FullScreenLoading
+import com.streamls.helionplay.ui.components.RequestConfirmationDialog
+import com.streamls.helionplay.ui.music.components.MusicTrackRow
+import com.streamls.helionplay.ui.music.library.startMusicService
+import com.streamls.helionplay.ui.music.player.MusicPlayerViewModel
+import com.streamls.helionplay.ui.theme.CardDimensions.gridMinSize
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SearchScreen(
+    onBackClick: () -> Unit,
+    onItemClick: (AfinityItem) -> Unit,
+    onGenreClick: (String) -> Unit,
+    onAudiobookshelfItemClick: (String) -> Unit,
+    onAudiobookshelfGenreClick: (String) -> Unit,
+    onSeriesClick: (String) -> Unit = {},
+    onMusicAlbumClick: (String) -> Unit = {},
+    onMusicArtistClick: (String) -> Unit = {},
+    onMusicPlaylistClick: (String) -> Unit = {},
+    onNavigateToSeerrMedia: (item: SearchResultItem) -> Unit = {},
+    modifier: Modifier = Modifier,
+    viewModel: SearchViewModel = hiltViewModel(),
+    musicPlayerViewModel: MusicPlayerViewModel = hiltViewModel(),
+    widthSizeClass: WindowWidthSizeClass,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onScreenResumed()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val isJellyseerrAuthenticated by
+        viewModel.isJellyseerrAuthenticated.collectAsStateWithLifecycle()
+    val isAudiobookshelfAuthenticated by
+        viewModel.isAudiobookshelfAuthenticated.collectAsStateWithLifecycle()
+    val selectedEpisode by viewModel.selectedEpisode.collectAsStateWithLifecycle()
+    val selectedEpisodeWatchlistStatus by
+        viewModel.selectedEpisodeWatchlistStatus.collectAsStateWithLifecycle()
+    val selectedEpisodeDownloadInfo by
+        viewModel.selectedEpisodeDownloadInfo.collectAsStateWithLifecycle()
+    val canDownload by viewModel.canDownload.collectAsStateWithLifecycle()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LocalFocusManager.current
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding()
+    ) {
+        SearchTopBar(
+            searchQuery = uiState.searchQuery,
+            onSearchQueryChange = viewModel::updateSearchQuery,
+            onBackClick = onBackClick,
+            focusRequester = focusRequester,
+            onSearch = {
+                keyboardController?.hide()
+                when {
+                    uiState.isJellyseerrSearchMode -> viewModel.performJellyseerrSearch()
+                    uiState.isAudiobookshelfSearchMode -> viewModel.performAudiobookshelfSearch()
+                    else -> {
+                        viewModel.performSearch()
+                        viewModel.performAudiobookshelfSearch()
+                    }
+                }
+            },
+        )
+
+        if (
+            uiState.libraries.isNotEmpty() ||
+                isJellyseerrAuthenticated ||
+                isAudiobookshelfAuthenticated
+        ) {
+            HorizontalLibraryFilters(
+                libraries = uiState.libraries,
+                selectedLibrary = uiState.selectedLibrary,
+                isJellyseerrAuthenticated = isJellyseerrAuthenticated,
+                isJellyseerrSearchMode = uiState.isJellyseerrSearchMode,
+                isAudiobookshelfAuthenticated = isAudiobookshelfAuthenticated,
+                isAudiobookshelfSearchMode = uiState.isAudiobookshelfSearchMode,
+                onLibrarySelected = viewModel::selectLibrary,
+                onJellyseerrSearchSelected = viewModel::selectJellyseerrSearchMode,
+                onJellyfinSearchSelected = viewModel::selectJellyfinSearchMode,
+                onAudiobookshelfSearchSelected = viewModel::selectAudiobookshelfSearchMode,
+            )
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            val isAllMode =
+                !uiState.isJellyseerrSearchMode &&
+                    !uiState.isAudiobookshelfSearchMode &&
+                    uiState.selectedLibrary == null
+            val allLoading =
+                if (isAllMode) {
+                    uiState.isSearching &&
+                        uiState.isAudiobookshelfSearching &&
+                        uiState.searchResults.isEmpty() &&
+                        uiState.audiobookshelfSearchResults.isEmpty()
+                } else {
+                    uiState.isSearching ||
+                        uiState.isJellyseerrSearching ||
+                        uiState.isAudiobookshelfSearching
+                }
+
+            when {
+                uiState.searchQuery.isEmpty() &&
+                    !uiState.isSearching &&
+                    !uiState.isJellyseerrSearching &&
+                    !uiState.isAudiobookshelfSearching -> {
+                    when {
+                        uiState.isJellyseerrSearchMode -> {}
+                        uiState.isAudiobookshelfSearchMode -> {
+                            SearchHomeContent(
+                                genres = uiState.audiobookshelfGenres,
+                                onGenreClick = onAudiobookshelfGenreClick,
+                                widthSizeClass = widthSizeClass,
+                                isAudiobookshelf = true,
+                            )
+                        }
+                        else -> {
+                            SearchHomeContent(
+                                genres = uiState.genres,
+                                onGenreClick = onGenreClick,
+                                widthSizeClass = widthSizeClass,
+                            )
+                        }
+                    }
+                }
+
+                allLoading -> {
+                    FullScreenLoading()
+                }
+
+                uiState.isJellyseerrSearchMode && uiState.jellyseerrSearchResults.isNotEmpty() -> {
+                    JellyseerrSearchResultsContent(
+                        results = uiState.jellyseerrSearchResults,
+                        onRequestClick = { item -> onNavigateToSeerrMedia(item) },
+                    )
+                }
+
+                uiState.isAudiobookshelfSearchMode &&
+                    uiState.audiobookshelfSearchResults.isNotEmpty() -> {
+                    AudiobookshelfSearchResultsContent(
+                        results = uiState.audiobookshelfSearchResults,
+                        serverUrl = uiState.audiobookshelfServerUrl,
+                        onItemClick = onAudiobookshelfItemClick,
+                    )
+                }
+
+                uiState.selectedLibrary?.type == CollectionType.Music &&
+                    uiState.musicSearchResults != null -> {
+                    val musicResults =
+                        uiState.musicSearchResults
+                            ?: MusicSearchResults(
+                                emptyList(),
+                                emptyList(),
+                                emptyList(),
+                                emptyList(),
+                            )
+                    MusicSearchResultsContent(
+                        results = musicResults,
+                        isMusicSearching = uiState.isMusicSearching,
+                        onTrackClick = { track, tracks ->
+                            startMusicService(context)
+                            musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
+                        },
+                        onAlbumClick = onMusicAlbumClick,
+                        onArtistClick = onMusicArtistClick,
+                        onPlaylistClick = onMusicPlaylistClick,
+                        onInstantMix = musicPlayerViewModel::playInstantMix,
+                        onAddNext = { track -> musicPlayerViewModel.addNext(listOf(track)) },
+                        onAddLast = { track -> musicPlayerViewModel.addLast(listOf(track)) },
+                        onFavorite = { trackId -> viewModel.toggleTrackFavorite(trackId) },
+                    )
+                }
+
+                isAllMode &&
+                    (uiState.searchResults.isNotEmpty() ||
+                        uiState.audiobookshelfSearchResults.isNotEmpty() ||
+                        uiState.jellyseerrSearchResults.isNotEmpty() ||
+                        uiState.musicSearchResults != null) -> {
+                    CombinedSearchResultsContent(
+                        jellyfinResults = uiState.searchResults,
+                        audiobookshelfResults = uiState.audiobookshelfSearchResults,
+                        jellyseerrResults = uiState.jellyseerrSearchResults,
+                        musicResults = uiState.musicSearchResults,
+                        isAudiobookshelfSearching = uiState.isAudiobookshelfSearching,
+                        isJellyseerrSearching = uiState.isJellyseerrSearching,
+                        isMusicSearching = uiState.isMusicSearching,
+                        serverUrl = uiState.audiobookshelfServerUrl,
+                        onItemClick = onItemClick,
+                        onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
+                        onAudiobookshelfItemClick = onAudiobookshelfItemClick,
+                        onMusicTrackClick = { track, tracks ->
+                            startMusicService(context)
+                            musicPlayerViewModel.playQueue(tracks, tracks.indexOf(track))
+                        },
+                        onMusicAlbumClick = onMusicAlbumClick,
+                        onMusicArtistClick = onMusicArtistClick,
+                        onMusicInstantMix = musicPlayerViewModel::playInstantMix,
+                        onMusicTrackFavorite = { trackId ->
+                            viewModel.toggleTrackFavorite(trackId)
+                        },
+                        onRequestClick = { item -> onNavigateToSeerrMedia(item) },
+                    )
+                }
+
+                uiState.searchResults.isNotEmpty() -> {
+                    SearchResultsContent(
+                        results = uiState.searchResults,
+                        onItemClick = onItemClick,
+                        onEpisodeClick = { episode -> viewModel.selectEpisode(episode) },
+                    )
+                }
+
+                else -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_search),
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(R.string.search_no_results),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (uiState.showRequestDialog && uiState.pendingRequest != null) {
+            RequestConfirmationDialog(
+                mediaTitle = uiState.pendingRequest!!.title,
+                mediaPosterUrl = uiState.pendingRequest!!.posterUrl,
+                mediaType = uiState.pendingRequest!!.mediaType,
+                availableSeasons = uiState.pendingRequest!!.availableSeasons,
+                selectedSeasons = uiState.selectedSeasons,
+                onSeasonsChange = { viewModel.setSelectedSeasons(it) },
+                disabledSeasons = uiState.disabledSeasons,
+                canSelectSeasons = uiState.publicSettings?.partialRequestsEnabled ?: true,
+                quota =
+                    uiState.userQuota?.let {
+                        if (uiState.pendingRequest!!.mediaType == MediaType.TV) it.tv
+                        else it.movie
+                    },
+                existingStatus = uiState.pendingRequest!!.existingStatus,
+                isLoading = uiState.isCreatingRequest,
+                detailsLoading = uiState.isFetchingTvDetails,
+                onConfirm = { viewModel.confirmRequest() },
+                onDismiss = { viewModel.dismissRequestDialog() },
+                mediaBackdropUrl = uiState.pendingRequest!!.backdropUrl,
+                mediaTagline = uiState.pendingRequest!!.tagline,
+                mediaOverview = uiState.pendingRequest!!.overview,
+                releaseDate = uiState.pendingRequest!!.releaseDate,
+                runtime = uiState.pendingRequest!!.runtime,
+                voteAverage = uiState.pendingRequest!!.voteAverage,
+                certification = uiState.pendingRequest!!.certification,
+                originalLanguage = uiState.pendingRequest!!.originalLanguage,
+                director = uiState.pendingRequest!!.director,
+                genres = uiState.pendingRequest!!.genres,
+                ratingsCombined = uiState.pendingRequest!!.ratingsCombined,
+                can4k =
+                    (uiState.publicSettings?.let {
+                        if (uiState.pendingRequest!!.mediaType == MediaType.MOVIE) it.movie4kEnabled
+                        else it.series4kEnabled
+                    } ?: true) && currentUser?.hasPermission(Permissions.REQUEST_4K) == true,
+                is4k = uiState.is4kRequested,
+                onIs4kChange = { viewModel.setIs4kRequested(it) },
+                canAdvanced =
+                    currentUser?.hasPermission(Permissions.REQUEST_ADVANCED) == true ||
+                        currentUser?.hasPermission(Permissions.MANAGE_REQUESTS) == true,
+                availableServers = uiState.availableServers,
+                selectedServer = uiState.selectedServer,
+                onServerSelected = { viewModel.selectServer(it) },
+                availableProfiles = uiState.availableProfiles,
+                selectedProfile = uiState.selectedProfile,
+                onProfileSelected = { viewModel.selectProfile(it) },
+                selectedRootFolder = uiState.selectedRootFolder,
+                isLoadingServers = uiState.isLoadingServers,
+                isLoadingProfiles = uiState.isLoadingProfiles,
+                tvdbCandidates = uiState.tvdbCandidates,
+                selectedTvdbId = uiState.selectedTvdbId,
+                onTvdbSelected = { viewModel.selectTvdbCandidate(it) },
+                availableLanguageProfiles = uiState.availableLanguageProfiles,
+                selectedLanguageProfile = uiState.selectedLanguageProfile,
+                onLanguageProfileSelected = { viewModel.selectLanguageProfile(it) },
+                availableTags = uiState.availableTags,
+                selectedTagIds = uiState.selectedTagIds,
+                onTagToggle = { viewModel.toggleTag(it) },
+                availableUsers = uiState.availableUsers,
+                selectedRequestUser = uiState.selectedRequestUser,
+                onRequestUserSelected = { viewModel.selectRequestUser(it) },
+            )
+        }
+
+        EpisodeOverlayHandler(
+            selectedEpisode = selectedEpisode,
+            watchlistStatus = selectedEpisodeWatchlistStatus,
+            downloadInfo = selectedEpisodeDownloadInfo,
+            canDownload = canDownload,
+            onClearSelection = { viewModel.clearSelectedEpisode() },
+            onToggleFavorite = { episode -> viewModel.toggleEpisodeFavorite(episode) },
+            onToggleWatchlist = { episode -> viewModel.toggleEpisodeWatchlist(episode) },
+            onToggleWatched = { episode -> viewModel.toggleEpisodeWatched(episode) },
+            onNavigateToSeries = { seriesId -> onSeriesClick(seriesId) },
+        )
+    }
+}
+
+@Composable
+private fun SearchTopBar(
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onBackClick: () -> Unit,
+    focusRequester: FocusRequester,
+    onSearch: () -> Unit,
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val primary = MaterialTheme.colorScheme.primary
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val borderColor by
+        animateColorAsState(
+            targetValue = if (isFocused) primary.copy(alpha = 0.5f) else Color.Transparent,
+            animationSpec = tween(200),
+            label = "searchBorder",
+        )
+    val iconColor by
+        animateColorAsState(
+            targetValue = if (isFocused) primary else onSurfaceVariant,
+            animationSpec = tween(200),
+            label = "searchIcon",
+        )
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconButton(onClick = onBackClick) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_chevron_left),
+                contentDescription = "Back",
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+
+        TextField(
+            value = searchQuery,
+            onValueChange = onSearchQueryChange,
+            modifier =
+                Modifier.weight(1f)
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { isFocused = it.isFocused }
+                    .border(1.5.dp, borderColor, RoundedCornerShape(28.dp)),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.search_placeholder),
+                    color = onSurfaceVariant,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = iconColor,
+                )
+            },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { onSearchQueryChange("") }) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_clear),
+                            contentDescription = stringResource(R.string.cd_clear),
+                            tint = onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+            singleLine = true,
+            colors =
+                TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun HorizontalLibraryFilters(
+    libraries: List<AfinityCollection>,
+    selectedLibrary: AfinityCollection?,
+    isJellyseerrAuthenticated: Boolean,
+    isJellyseerrSearchMode: Boolean,
+    isAudiobookshelfAuthenticated: Boolean,
+    isAudiobookshelfSearchMode: Boolean,
+    onLibrarySelected: (AfinityCollection?) -> Unit,
+    onJellyseerrSearchSelected: () -> Unit,
+    onJellyfinSearchSelected: () -> Unit,
+    onAudiobookshelfSearchSelected: () -> Unit,
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp),
+    ) {
+        item {
+            LibraryFilterChip(
+                text = stringResource(R.string.filter_all),
+                isSelected =
+                    !isJellyseerrSearchMode &&
+                        !isAudiobookshelfSearchMode &&
+                        selectedLibrary == null,
+                onClick = {
+                    onJellyfinSearchSelected()
+                    onLibrarySelected(null)
+                },
+                showCheckIcon = true,
+            )
+        }
+
+        if (isJellyseerrAuthenticated) {
+            item {
+                LibraryFilterChip(
+                    text = stringResource(R.string.filter_request),
+                    isSelected = isJellyseerrSearchMode,
+                    onClick = onJellyseerrSearchSelected,
+                    showCheckIcon = false,
+                )
+            }
+        }
+
+        if (isAudiobookshelfAuthenticated) {
+            item {
+                LibraryFilterChip(
+                    text = stringResource(R.string.filter_audiobooks),
+                    isSelected = isAudiobookshelfSearchMode,
+                    onClick = onAudiobookshelfSearchSelected,
+                    showCheckIcon = false,
+                )
+            }
+        }
+
+        items(libraries, key = { it.id }) { library ->
+            LibraryFilterChip(
+                text = library.name,
+                isSelected =
+                    !isJellyseerrSearchMode &&
+                        !isAudiobookshelfSearchMode &&
+                        selectedLibrary?.id == library.id,
+                onClick = {
+                    onJellyfinSearchSelected()
+                    onLibrarySelected(library)
+                },
+                showCheckIcon = false,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchHomeContent(
+    genres: List<String>,
+    onGenreClick: (String) -> Unit,
+    widthSizeClass: WindowWidthSizeClass,
+    isAudiobookshelf: Boolean = false,
+) {
+    val playerOffset = LocalPlayerOffset.current
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.explore_genres),
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(widthSizeClass.gridMinSize),
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 16.dp + playerOffset),
+        ) {
+            items(genres, key = { it }) { genre ->
+                GenreCard(
+                    genre = genre,
+                    onClick = { onGenreClick(genre) },
+                    isAudiobookshelf = isAudiobookshelf,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultsContent(
+    results: List<AfinityItem>,
+    onItemClick: (AfinityItem) -> Unit,
+    onEpisodeClick: (AfinityEpisode) -> Unit,
+) {
+    LocalSoftwareKeyboardController.current
+    val playerOffset = LocalPlayerOffset.current
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + playerOffset),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.search_results_count_fmt, results.size),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        items(results, key = { it.id }) { item ->
+            SearchResultItem(
+                item = item,
+                onClick = {
+                    if (item is AfinityEpisode) {
+                        onEpisodeClick(item)
+                    } else {
+                        onItemClick(item)
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryFilterChip(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    showCheckIcon: Boolean = false,
+) {
+    FilterChip(
+        onClick = onClick,
+        label = {
+            Text(
+                text = text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        },
+        selected = isSelected,
+        leadingIcon =
+            if (isSelected && showCheckIcon) {
+                {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            } else null,
+        shape = RoundedCornerShape(20.dp),
+        colors =
+            FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+    )
+}
+
+@Composable
+private fun GenreCard(genre: String, onClick: () -> Unit, isAudiobookshelf: Boolean = false) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(80.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    painter = getGenreIcon(genre, isAudiobookshelf),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = genre,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultItem(item: AfinityItem, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val imageModifier =
+                if (item is AfinityEpisode) {
+                    Modifier.width(142.dp).height(80.dp)
+                } else {
+                    Modifier.width(80.dp).height(120.dp)
+                }
+
+            val (imgTargetW, imgTargetH) =
+                if (item is AfinityEpisode) 142.dp to 80.dp else 80.dp to 120.dp
+            Box(modifier = imageModifier) {
+                Card(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp)) {
+                    AsyncImage(
+                        imageUrl = item.images.primaryImageUrl,
+                        contentDescription = item.name,
+                        blurHash = item.images.primaryBlurHash,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        targetWidth = imgTargetW,
+                        targetHeight = imgTargetH,
+                    )
+                }
+
+                if (item.played) {
+                    Box(
+                        modifier =
+                            Modifier.align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .size(24.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_check),
+                            contentDescription = stringResource(R.string.cd_watched),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text =
+                        if (item is AfinityEpisode && item.seriesName.isNotEmpty()) {
+                            "${item.seriesName} - ${item.name}"
+                        } else {
+                            item.name
+                        },
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val elements = mutableListOf<@Composable () -> Unit>()
+                    if (item is AfinityEpisode) {
+                        val season = item.parentIndexNumber.toString().padStart(2, '0')
+                        val episode = item.indexNumber.toString().padStart(2, '0')
+                        elements.add {
+                            Text(
+                                text = "S$season:E$episode",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    val yearOrDate =
+                        when (item) {
+                            is AfinityMovie -> item.productionYear?.toString()
+                            is AfinityShow -> item.productionYear?.toString()
+                            is AfinityEpisode ->
+                                item.premiereDate?.format(
+                                    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                                )
+                            is AfinityBoxSet -> item.productionYear?.toString()
+                            else -> null
+                        }
+                    yearOrDate?.let { date ->
+                        elements.add {
+                            Text(
+                                text = date,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    if (LocalShowRatings.current) {
+                        val rating =
+                            when (item) {
+                                is AfinityMovie -> item.communityRating
+                                is AfinityShow -> item.communityRating
+                                is AfinityEpisode -> item.communityRating
+                                else -> null
+                            }
+                        rating?.let { r ->
+                            elements.add {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_imdb_logo),
+                                        contentDescription = stringResource(R.string.cd_imdb),
+                                        tint = Color.Unspecified,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = String.format(Locale.US, "%.1f", r),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (LocalShowRatings.current && item is AfinityMovie) {
+                        item.criticRating?.let { rtRating ->
+                            elements.add {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Icon(
+                                        painter =
+                                            painterResource(
+                                                id =
+                                                    if (rtRating > 60)
+                                                        R.drawable.ic_rotten_tomato_fresh
+                                                    else R.drawable.ic_rotten_tomato_rotten
+                                            ),
+                                        contentDescription =
+                                            stringResource(R.string.cd_rotten_tomatoes),
+                                        tint = Color.Unspecified,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = "${rtRating.toInt()}%",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    elements.forEachIndexed { index, element ->
+                        element()
+                        if (index < elements.size - 1) {
+                            Text(
+                                text = "•",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                item.overview?.let { overview ->
+                    Text(
+                        text = overview,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (item is AfinityEpisode) 2 else 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JellyseerrSearchResultsContent(
+    results: List<SearchResultItem>,
+    onRequestClick: (SearchResultItem) -> Unit,
+) {
+    val playerOffset = LocalPlayerOffset.current
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + playerOffset),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.search_results_count_fmt, results.size),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        items(results, key = { it.id }) { item ->
+            JellyseerrSearchResultItem(item = item, onRequestClick = { onRequestClick(item) })
+        }
+    }
+}
+
+@Composable
+private fun JellyseerrSearchResultItem(item: SearchResultItem, onRequestClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Card(
+                modifier = Modifier.width(80.dp).height(120.dp),
+                shape = RoundedCornerShape(8.dp),
+            ) {
+                AsyncImage(
+                    imageUrl = item.getPosterUrl(),
+                    contentDescription = item.getDisplayTitle(),
+                    blurHash = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    targetWidth = 80.dp,
+                    targetHeight = 120.dp,
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = item.getDisplayTitle(),
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text =
+                            item.getMediaType()?.name
+                                ?: stringResource(R.string.media_type_unknown),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    item.releaseDate?.let { releaseDate ->
+                        if (releaseDate.length >= 4) {
+                            val year = releaseDate.take(4)
+                            Text(
+                                text = "•",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = year,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                item.overview?.let { overview ->
+                    if (overview.isNotBlank()) {
+                        Text(
+                            text = overview,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+
+            val status = item.getDisplayStatus()
+            val canRequest = !item.hasExistingRequest() || status == MediaStatus.PARTIALLY_AVAILABLE
+
+            if (
+                item.hasExistingRequest() &&
+                    status != null &&
+                    status != MediaStatus.PARTIALLY_AVAILABLE
+            ) {
+                Surface(
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    shape = RoundedCornerShape(16.dp),
+                    color =
+                        when (status) {
+                            MediaStatus.UNKNOWN -> MaterialTheme.colorScheme.surfaceVariant
+                            MediaStatus.PENDING -> MaterialTheme.colorScheme.tertiary
+                            MediaStatus.PROCESSING -> MaterialTheme.colorScheme.primary
+                            MediaStatus.AVAILABLE -> MaterialTheme.colorScheme.secondary
+                            MediaStatus.DELETED -> MaterialTheme.colorScheme.error
+                            MediaStatus.BLOCKLISTED -> MaterialTheme.colorScheme.error
+                        },
+                ) {
+                    val statusText =
+                        when (status) {
+                            MediaStatus.PENDING -> stringResource(R.string.status_pending)
+                            MediaStatus.PROCESSING -> stringResource(R.string.status_processing)
+                            MediaStatus.AVAILABLE -> stringResource(R.string.status_available)
+                            MediaStatus.DELETED -> stringResource(R.string.status_deleted)
+                            MediaStatus.BLOCKLISTED -> stringResource(R.string.status_blocklisted)
+                            else -> stringResource(R.string.status_unknown)
+                        }
+
+                    Text(
+                        text = statusText,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color =
+                            when (status) {
+                                MediaStatus.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
+                                MediaStatus.PENDING -> MaterialTheme.colorScheme.onTertiary
+                                MediaStatus.PROCESSING -> MaterialTheme.colorScheme.onPrimary
+                                MediaStatus.AVAILABLE -> MaterialTheme.colorScheme.onSecondary
+                                MediaStatus.DELETED -> MaterialTheme.colorScheme.onError
+                                MediaStatus.BLOCKLISTED -> MaterialTheme.colorScheme.onError
+                            },
+                    )
+                }
+            }
+
+            if (canRequest) {
+                IconButton(
+                    onClick = onRequestClick,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_add),
+                        contentDescription = stringResource(R.string.cd_request_add),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun getGenreIcon(genre: String, isAudiobookshelf: Boolean = false): Painter {
+    val normalizedGenre = genre.lowercase()
+    return when {
+        normalizedGenre == "action" || normalizedGenre.startsWith("action") ->
+            painterResource(id = R.drawable.ic_boom)
+        normalizedGenre == "comedy" || normalizedGenre.contains("humor") ->
+            painterResource(id = R.drawable.ic_comedy)
+        normalizedGenre == "drama" -> painterResource(id = R.drawable.ic_theater)
+        normalizedGenre == "horror" -> painterResource(id = R.drawable.ic_horror)
+        normalizedGenre == "thriller" -> painterResource(id = R.drawable.ic_bolt)
+        normalizedGenre == "romance" || normalizedGenre.contains("romance") ->
+            painterResource(id = R.drawable.ic_favorite)
+        normalizedGenre == "sci-fi" ||
+            normalizedGenre == "science fiction" ||
+            normalizedGenre.contains("sci-fi") -> painterResource(id = R.drawable.ic_alien)
+        normalizedGenre == "fantasy" || normalizedGenre.startsWith("fantasy") ->
+            painterResource(id = R.drawable.ic_auto_awesome)
+        normalizedGenre == "documentary" -> painterResource(id = R.drawable.ic_article)
+        normalizedGenre == "animation" -> painterResource(id = R.drawable.ic_animation)
+        normalizedGenre == "family" || normalizedGenre.contains("family") ->
+            painterResource(id = R.drawable.ic_family)
+        normalizedGenre == "adventure" || normalizedGenre.contains("adventure") ->
+            painterResource(id = R.drawable.ic_adventure)
+        normalizedGenre == "crime" -> painterResource(id = R.drawable.ic_security)
+        normalizedGenre == "mystery" || normalizedGenre.contains("mystery") ->
+            painterResource(id = R.drawable.ic_mystery)
+        normalizedGenre == "western" -> painterResource(id = R.drawable.ic_cactus)
+        normalizedGenre == "war" || normalizedGenre.contains("military") ->
+            painterResource(id = R.drawable.ic_war)
+        normalizedGenre == "music" -> painterResource(id = R.drawable.ic_music_heart)
+        normalizedGenre == "sport" || normalizedGenre == "sports" ->
+            painterResource(id = R.drawable.ic_sports)
+        normalizedGenre == "biography" ||
+            normalizedGenre.contains("biograph") ||
+            normalizedGenre.contains("memoir") -> painterResource(id = R.drawable.ic_person_heart)
+        normalizedGenre == "history" || normalizedGenre.startsWith("history") ->
+            painterResource(id = R.drawable.ic_history)
+        normalizedGenre.contains("fiction") || normalizedGenre.contains("literary") ->
+            painterResource(id = R.drawable.ic_book_audio)
+        normalizedGenre.contains("children") || normalizedGenre.contains("young adult") ->
+            painterResource(id = R.drawable.ic_family)
+        normalizedGenre.contains("erotica") -> painterResource(id = R.drawable.ic_favorite)
+        normalizedGenre.contains("art") -> painterResource(id = R.drawable.ic_auto_awesome)
+        normalizedGenre.contains("entertainment") -> painterResource(id = R.drawable.ic_theater)
+        else ->
+            if (isAudiobookshelf) {
+                painterResource(id = R.drawable.ic_book_audio)
+            } else {
+                painterResource(id = R.drawable.ic_movie)
+            }
+    }
+}
+
+private fun formatAudiobookDuration(seconds: Double): String {
+    val totalMinutes = (seconds / 60).toInt()
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
+}
+
+@Composable
+private fun AudiobookshelfSearchResultItem(
+    item: LibraryItem,
+    serverUrl: String?,
+    onClick: () -> Unit,
+) {
+    val isFinished =
+        if (item.mediaType.equals("podcast", ignoreCase = true)) {
+            item.numEpisodesIncomplete == 0
+        } else {
+            item.userMediaProgress?.isFinished == true
+        }
+    val progress = item.userMediaProgress?.progress ?: 0.0
+
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(modifier = Modifier.size(80.dp)) {
+                Card(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(8.dp)) {
+                    AsyncImage(
+                        imageUrl = serverUrl?.let { item.coverUrl(it, width = 240) },
+                        contentDescription = item.media.metadata.title,
+                        blurHash = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+
+                if (isFinished) {
+                    Box(
+                        modifier =
+                            Modifier.align(Alignment.TopEnd)
+                                .padding(4.dp)
+                                .size(24.dp)
+                                .background(Color(0xFF4CAF50), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_check),
+                            contentDescription = stringResource(R.string.cd_finished),
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = item.media.metadata.title ?: "",
+                    style =
+                        MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+
+                item.media.metadata.authorName?.let { author ->
+                    Text(
+                        text = author,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text =
+                            if (item.mediaType == "podcast") {
+                                stringResource(R.string.media_type_podcast)
+                            } else {
+                                stringResource(R.string.media_type_book)
+                            },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    item.media.duration?.let { duration ->
+                        Text(
+                            text = "\u2022",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = formatAudiobookDuration(duration),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                if (!isFinished && progress > 0.0) {
+                    LinearProgressIndicator(
+                        progress = { progress.toFloat() },
+                        modifier =
+                            Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                        color = Color(0xFFFFC107),
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                }
+
+                item.media.metadata.description?.let { rawHtml ->
+                    val cleanDescription =
+                        remember(rawHtml) {
+                            HtmlCompat.fromHtml(rawHtml, HtmlCompat.FROM_HTML_MODE_COMPACT)
+                                .toString()
+                                .trim()
+                        }
+                    Text(
+                        text = cleanDescription,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AudiobookshelfSearchResultsContent(
+    results: List<LibraryItem>,
+    serverUrl: String?,
+    onItemClick: (String) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.search_results_count_fmt, results.size),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        items(results, key = { it.id }) { item ->
+            AudiobookshelfSearchResultItem(
+                item = item,
+                serverUrl = serverUrl,
+                onClick = { onItemClick(item.id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchSectionHeader(title: String, isLoading: Boolean = false) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (isLoading) {
+            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+        }
+    }
+}
+
+@Composable
+private fun CombinedSearchResultsContent(
+    jellyfinResults: List<AfinityItem>,
+    audiobookshelfResults: List<LibraryItem>,
+    jellyseerrResults: List<SearchResultItem>,
+    musicResults: MusicSearchResults?,
+    isAudiobookshelfSearching: Boolean,
+    isJellyseerrSearching: Boolean,
+    isMusicSearching: Boolean,
+    serverUrl: String?,
+    onItemClick: (AfinityItem) -> Unit,
+    onEpisodeClick: (AfinityEpisode) -> Unit,
+    onAudiobookshelfItemClick: (String) -> Unit,
+    onMusicTrackClick: (AfinityTrack, List<AfinityTrack>) -> Unit,
+    onMusicAlbumClick: (String) -> Unit,
+    onMusicArtistClick: (String) -> Unit,
+    onMusicInstantMix: (java.util.UUID) -> Unit,
+    onMusicTrackFavorite: (java.util.UUID) -> Unit,
+    onRequestClick: (SearchResultItem) -> Unit,
+) {
+    val collections =
+        remember(jellyfinResults) { jellyfinResults.filterIsInstance<AfinityBoxSet>() }
+    val movies = remember(jellyfinResults) { jellyfinResults.filterIsInstance<AfinityMovie>() }
+    val shows = remember(jellyfinResults) { jellyfinResults.filterIsInstance<AfinityShow>() }
+    val episodes = remember(jellyfinResults) { jellyfinResults.filterIsInstance<AfinityEpisode>() }
+    val playerOffset = LocalPlayerOffset.current
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + playerOffset),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (collections.isNotEmpty()) {
+            item { SearchSectionHeader(stringResource(R.string.media_type_collection) + "s") }
+            items(collections, key = { "collection_${it.id}" }) { item ->
+                SearchResultItem(item = item, onClick = { onItemClick(item) })
+            }
+        }
+
+        if (movies.isNotEmpty()) {
+            item { SearchSectionHeader(stringResource(R.string.media_type_movie) + "s") }
+            items(movies, key = { "movie_${it.id}" }) { item ->
+                SearchResultItem(item = item, onClick = { onItemClick(item) })
+            }
+        }
+
+        if (shows.isNotEmpty()) {
+            item { SearchSectionHeader(stringResource(R.string.media_type_tv_show) + "s") }
+            items(shows, key = { "show_${it.id}" }) { item ->
+                SearchResultItem(item = item, onClick = { onItemClick(item) })
+            }
+        }
+
+        if (episodes.isNotEmpty()) {
+            item { SearchSectionHeader(stringResource(R.string.media_type_episode) + "s") }
+            items(episodes, key = { "episode_${it.id}" }) { item ->
+                SearchResultItem(item = item, onClick = { onEpisodeClick(item) })
+            }
+        }
+
+        if (jellyseerrResults.isNotEmpty() || isJellyseerrSearching) {
+            item {
+                SearchSectionHeader(
+                    stringResource(R.string.section_discover_request),
+                    isLoading = isJellyseerrSearching,
+                )
+            }
+            items(jellyseerrResults, key = { "jellyseerr_${it.id}" }) { item ->
+                JellyseerrSearchResultItem(item = item, onRequestClick = { onRequestClick(item) })
+            }
+        }
+
+        if (audiobookshelfResults.isNotEmpty() || isAudiobookshelfSearching) {
+            item {
+                SearchSectionHeader(
+                    stringResource(R.string.section_audiobooks_podcasts),
+                    isLoading = isAudiobookshelfSearching,
+                )
+            }
+            items(audiobookshelfResults, key = { it.id }) { item ->
+                AudiobookshelfSearchResultItem(
+                    item = item,
+                    serverUrl = serverUrl,
+                    onClick = { onAudiobookshelfItemClick(item.id) },
+                )
+            }
+        }
+
+        val musicTracks = musicResults?.tracks.orEmpty()
+        val musicAlbums = musicResults?.albums.orEmpty()
+        val musicArtists = musicResults?.artists.orEmpty()
+
+        if (
+            isMusicSearching ||
+                musicTracks.isNotEmpty() ||
+                musicAlbums.isNotEmpty() ||
+                musicArtists.isNotEmpty()
+        ) {
+            item { SearchSectionHeader("Music", isLoading = isMusicSearching) }
+        }
+
+        if (musicTracks.isNotEmpty()) {
+            item {
+                Text(
+                    "Tracks",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            items(musicTracks.take(5), key = { "mtrack_${it.id}" }) { track ->
+                MusicTrackRow(
+                    track = track,
+                    showAlbumArt = true,
+                    onClick = { onMusicTrackClick(track, musicTracks) },
+                    onInstantMix = { onMusicInstantMix(track.id) },
+                    onFavorite = { onMusicTrackFavorite(track.id) },
+                )
+            }
+        }
+
+        if (musicAlbums.isNotEmpty()) {
+            item {
+                Text(
+                    "Albums",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            items(musicAlbums.take(5), key = { "malbum_${it.id}" }) { album ->
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clickable { onMusicAlbumClick(album.id.toString()) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        imageUrl = album.images.primary?.toString(),
+                        contentDescription = album.name,
+                        targetWidth = 40.dp,
+                        targetHeight = 40.dp,
+                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(4.dp)),
+                    )
+                    Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
+                        Text(
+                            album.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            album.artist ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_music),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+
+        if (musicArtists.isNotEmpty()) {
+            item {
+                Text(
+                    "Artists",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            items(musicArtists.take(5), key = { "martist_${it.id}" }) { artist ->
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clickable { onMusicArtistClick(artist.id.toString()) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        imageUrl = artist.images.primary?.toString(),
+                        contentDescription = artist.name,
+                        targetWidth = 40.dp,
+                        targetHeight = 40.dp,
+                        modifier = Modifier.size(40.dp).clip(CircleShape),
+                    )
+                    Text(
+                        artist.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(start = 12.dp).weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MusicSearchResultsContent(
+    results: MusicSearchResults,
+    isMusicSearching: Boolean,
+    onTrackClick: (AfinityTrack, List<AfinityTrack>) -> Unit,
+    onAlbumClick: (String) -> Unit,
+    onArtistClick: (String) -> Unit,
+    onPlaylistClick: (String) -> Unit,
+    onInstantMix: (java.util.UUID) -> Unit,
+    onAddNext: (AfinityTrack) -> Unit,
+    onAddLast: (AfinityTrack) -> Unit,
+    onFavorite: (java.util.UUID) -> Unit,
+) {
+    val playerOffset = LocalPlayerOffset.current
+
+    if (
+        isMusicSearching &&
+            results.tracks.isEmpty() &&
+            results.albums.isEmpty() &&
+            results.artists.isEmpty()
+    ) {
+        FullScreenLoading()
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 16.dp + playerOffset),
+    ) {
+        if (results.tracks.isNotEmpty()) {
+            item { SearchSectionHeader("Tracks") }
+            itemsIndexed(results.tracks, key = { _, t -> "search_track_${t.id}" }) { _, track ->
+                MusicTrackRow(
+                    track = track,
+                    showAlbumArt = true,
+                    onClick = { onTrackClick(track, results.tracks) },
+                    onInstantMix = { onInstantMix(track.id) },
+                    onAddNext = { onAddNext(track) },
+                    onAddLast = { onAddLast(track) },
+                    onFavorite = { onFavorite(track.id) },
+                )
+            }
+        }
+
+        if (results.albums.isNotEmpty()) {
+            item { SearchSectionHeader("Albums") }
+            items(results.albums, key = { "search_album_${it.id}" }) { album ->
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clickable { onAlbumClick(album.id.toString()) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        imageUrl = album.images.primary?.toString(),
+                        contentDescription = album.name,
+                        targetWidth = 48.dp,
+                        targetHeight = 48.dp,
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
+                    )
+                    Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
+                        Text(
+                            album.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            listOfNotNull(album.artist, album.productionYear?.toString())
+                                .joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (results.artists.isNotEmpty()) {
+            item { SearchSectionHeader("Artists") }
+            items(results.artists, key = { "search_artist_${it.id}" }) { artist ->
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clickable { onArtistClick(artist.id.toString()) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        imageUrl = artist.images.primary?.toString(),
+                        contentDescription = artist.name,
+                        targetWidth = 48.dp,
+                        targetHeight = 48.dp,
+                        modifier = Modifier.size(48.dp).clip(CircleShape),
+                    )
+                    Text(
+                        artist.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(start = 12.dp).weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        if (results.playlists.isNotEmpty()) {
+            item { SearchSectionHeader("Playlists") }
+            items(results.playlists, key = { "search_playlist_${it.id}" }) { playlist ->
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clickable { onPlaylistClick(playlist.id.toString()) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        imageUrl = playlist.images.primary?.toString(),
+                        contentDescription = playlist.name,
+                        targetWidth = 48.dp,
+                        targetHeight = 48.dp,
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
+                    )
+                    Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
+                        Text(
+                            playlist.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            "${playlist.songCount} tracks",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
